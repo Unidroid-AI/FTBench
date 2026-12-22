@@ -157,3 +157,17 @@ def chown_cmd(image: str, paths: list[str], uid: int, gid: int) -> list[str]:
         "docker", "run", "--rm", "--network", "none", "--entrypoint", "chown",
         *mounts, image, "-R", f"{uid}:{gid}", *(f"/fix/{i}" for i in range(len(paths))),
     ]  # fmt: skip
+
+
+def probe_cmd(image: str, sockets: str, socket_dir: str, script: str, plan_json: str) -> list[str]:
+    """Run ``policy/data/probe_client.py`` in the brain image (for its brain-comm and numpy), next to a live brain.
+
+    No network, read-only, no capabilities: it only talks to the socket.
+    """
+    launcher = 'exec "$(command -v python3 || command -v python)" /ftbench/probe_client.py "$1"'
+    return [
+        "docker", "run", "--rm", "--network", "none", "--read-only", "--tmpfs", "/tmp",
+        "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
+        "-v", f"{sockets}:{socket_dir}", "-v", f"{script}:/ftbench/probe_client.py:ro",
+        "--entrypoint", "sh", image, "-c", launcher, "probe", plan_json,
+    ]  # fmt: skip

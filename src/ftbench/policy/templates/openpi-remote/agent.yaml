@@ -1,0 +1,17 @@
+# Forward every call to an OpenPI policy server (scripts/serve_policy.py in openpi). See README.md.
+# The policy needs the network, so run it with --isolation trusted: such runs are not leaderboard-eligible.
+entry: policy:OpenPIRemote
+# OpenPI DROID policies return 15 actions; the suite executes the first 8.
+horizon: 15
+action_dim: 8
+max_gpu_mem_gb: 1
+parent_submission: null
+# The server's address, as seen from the policy container (it runs on the host network in trusted mode).
+server: ws://127.0.0.1:8000
+# Seconds to wait for the server when the policy starts.
+connect_wait_s: 300
+# The simulator resizes 720x1280 to 126x224; the policy pads that to 224x224, as openpi's DROID client does.
+observation:
+  cameras: cam_exterior_left,cam_wrist
+  image_hw: 126x224
+weights: {}

@@ -1,0 +1,18 @@
+# pi0.5 with Physical Intelligence's released DROID joint-position checkpoint, served by Unidroid's pi0.5 brain
+# image through the template-pi05 policy code. No fine-tuning on the suite's tasks: a zero-shot baseline.
+schema: ftbench.preset/1
+id: pi0.5-droid
+title: pi0.5 DROID (released checkpoint, zero-shot)
+description: >-
+  OpenPI pi0.5 checkpoint pi05_droid_jointpos as released by Physical Intelligence, run with the template-pi05
+  policy code (cameras cam_exterior_left and cam_wrist at 126x224, horizon 15, absolute joint targets).
+brain_image: ghcr.io/unidroid-ai/brain@sha256:2b130d0fe93804372aede2ce078aa9f26961c713ed477c263e9bed15b3df29e6
+code:
+  repo: https://github.com/Unidroid-AI/template-pi05
+  commit: 1463b2bc728a5d5d151934fe1ff69702b37a8c12
+weights:
+  # 12.4 GB. The sha256 of every file is pinned by the weights: block of agent.yaml at the commit above.
+  base_url: https://storage.googleapis.com/openpi-assets-simeval/pi05_droid_jointpos/
+licence: >-
+  Weights: released by Physical Intelligence with openpi (https://github.com/Physical-Intelligence/openpi); read
+  its licence and model terms before use. Policy code: template-pi05, BSD-3-Clause.

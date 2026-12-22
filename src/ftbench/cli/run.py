@@ -19,9 +19,11 @@ from rich.progress import BarColumn, MofNCompleteColumn, Progress, TextColumn, T
 from rich.text import Text
 
 from ftbench.cli._console import console, err_console, print_json
+from ftbench.cli.policy import resolve_policy
 from ftbench.cli.report import write_run_html
 from ftbench.core import paths
 from ftbench.core.errors import UsageError
+from ftbench.policy.presets import load_preset
 from ftbench.report import text
 from ftbench.report.run import load_run, summarize
 from ftbench.runner.base import RunEvent, RunOutcome, RunSpec
@@ -103,11 +105,18 @@ def _summary(outcome: RunOutcome, *, write_report: bool) -> None:
 
 def run_command(
     suite: str = typer.Argument(..., help="Suite and tier, e.g. tabletop-v1 or tabletop-v1:full."),
-    policy: Path = typer.Option(..., "--policy", "-p", help="Policy folder (agent.yaml, brain/, weights/, train/)."),
-    brain_image: str = typer.Option(..., "--brain-image", help="Image that serves the policy with brain-comm."),
+    policy: Path | None = typer.Option(
+        None, "--policy", "-p", help="Policy folder (agent.yaml, brain/, weights/, train/)."
+    ),
+    brain_image: str | None = typer.Option(None, "--brain-image", help="Image that serves the policy with brain-comm."),
+    policy_preset: str | None = typer.Option(
+        None, "--policy-preset", help="A ready policy (see `ftbench policy presets`) instead of --policy/--brain-image."
+    ),
     name: str | None = typer.Option(None, "--name", help="Policy name in results (default: the folder name)."),
     bundle: Path | None = typer.Option(None, "--bundle", help="Local bundle folder or archive instead of BenchHub."),
-    gpus: str = typer.Option("all", "--gpus", help="Passed to docker --gpus, e.g. all or '\"device=1\"'."),
+    gpus: str = typer.Option(
+        "all", "--gpus", help="GPUs for the policy and the simulator (docker --gpus), e.g. all or '\"device=1\"'."
+    ),
     replicas: int = typer.Option(1, "--replicas", min=1, help="Policy replicas (one per GPU)."),
     isolation: str = typer.Option("isolated", "--isolation", help="isolated (no network) or trusted."),
     out: Path | None = typer.Option(None, "--out", help="Folder for run folders (default: ./ftbench-runs)."),
@@ -128,13 +137,20 @@ def run_command(
     if isolation not in ISOLATIONS:
         raise UsageError(f"--isolation must be one of {', '.join(ISOLATIONS)}")
     extra_env = parse_sandbox_env(sandbox_env)
+    if gpus.strip().lower() in ("", "none"):
+        raise UsageError("the simulator needs a GPU, so --gpus cannot be none", hint="leave --gpus out to use all")
+    if policy_preset is not None and policy is not None:
+        raise UsageError("pass --policy or --policy-preset, not both")
+    policy_dir, image = resolve_policy(policy, brain_image, policy_preset)
+    if policy_preset is not None and name is None:
+        name = load_preset(policy_preset).id
     entry, tier_name, tier = Registry().resolve(suite)
     spec = RunSpec(
         suite=entry.suite,
         tier_name=tier_name,
         tier=tier,
-        policy=policy,
-        brain_image=brain_image,
+        policy=policy_dir,
+        brain_image=image,
         out_root=(out or paths.runs_dir()).resolve(),
         policy_name=name,
         bundle=bundle,

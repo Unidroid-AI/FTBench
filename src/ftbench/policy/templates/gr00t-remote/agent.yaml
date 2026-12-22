@@ -1,0 +1,18 @@
+# Forward every call to an Isaac-GR00T policy server (ZeroMQ + msgpack-numpy). See README.md.
+# The policy needs the network, so run it with --isolation trusted: such runs are not leaderboard-eligible.
+entry: policy:GR00TRemote
+horizon: 8
+action_dim: 8
+max_gpu_mem_gb: 1
+parent_submission: null
+# The server's address, as seen from the policy container (it runs on the host network in trusted mode).
+server: tcp://127.0.0.1:5555
+# Optional token the server checks; leave empty for none.
+api_token: ""
+# Seconds to wait for one answer.
+request_timeout_s: 60
+# GR00T N1.7 DROID reads 180x320 images; the simulator resizes 720x1280 to that (no padding).
+observation:
+  cameras: cam_exterior_left,cam_wrist
+  image_hw: 180x320
+weights: {}

@@ -12,7 +12,7 @@ import json
 import typer
 
 from ftbench import RESULT_SCHEMA, SUITE_SCHEMA, __version__
-from ftbench.cli import suites
+from ftbench.cli import policy, suites
 from ftbench.cli._console import console, err_console
 from ftbench.cli.doctor import doctor
 from ftbench.cli.login import login
@@ -31,6 +31,7 @@ app = typer.Typer(
 app.command()(doctor)
 app.command()(login)
 app.add_typer(suites.app, name="suites")
+app.add_typer(policy.app, name="policy")
 app.command("pull")(pull_command)
 app.command("run")(run_command)
 app.command("report")(report_command)

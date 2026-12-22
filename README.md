@@ -15,8 +15,8 @@ Isolated, reproducible Isaac Lab evaluation with confidence intervals and per-sk
 
 </div>
 
-> **Status: pre-alpha.** `doctor`, `login`, `suites`, `pull`, `run`, `report` and `compare` work today.
-> Policy presets and leaderboard submission are next; the quick start below describes the planned 0.1 release.
+> **Status: pre-alpha.** `doctor`, `login`, `suites`, `pull`, `policy`, `run`, `report` and `compare` work today.
+> Leaderboard submission and the website are next; the quick start below describes the planned 0.1 release.
 
 ## What it does
 
@@ -62,6 +62,18 @@ Each run writes a folder under `./ftbench-runs/` with `ftbench-result.json` (sco
 interval, per-axis breakdown, provenance), the raw isaac-eval outputs, `outcome.json` and the container logs.
 The policy container has no network, a read-only root and no capabilities; `--isolation trusted` lifts that for
 policies that call a remote server, and marks the result as not leaderboard-eligible.
+
+Bring your own policy, or use a ready one ([docs/policies.md](docs/policies.md) has the observation and action
+interface, the templates and the image):
+
+```bash
+ftbench policy init ./my_policy --template blank   # or torch, openpi-remote, gr00t-remote
+docker build --target slim -t ftbench/brain-python:slim images/brain-python
+ftbench policy check ./my_policy --brain-image ftbench/brain-python:slim   # about a minute, no simulator
+ftbench policy hash ./my_policy                    # pin the files in weights/ after changing them
+ftbench policy presets                             # ready policies, pinned by image digest, commit and sha256
+ftbench run tabletop-v1:smoke --policy-preset pi0.5-droid
+```
 
 Read a run, or compare two runs of the same suite tier:
 

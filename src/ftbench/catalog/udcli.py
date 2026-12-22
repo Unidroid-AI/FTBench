@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol
 
+from unidroid_cli import agent as _agent
 from unidroid_cli import bench as _bench
 from unidroid_cli import config as _config
 from unidroid_cli.http import Api as _Api
@@ -24,7 +25,7 @@ from unidroid_cli.http import ApiError as _ApiError
 from unidroid_cli.safe_extract import UnsafeArchive as _UnsafeArchive
 from unidroid_cli.safe_extract import safe_extract as _safe_extract
 
-from ftbench.core.errors import SetupError
+from ftbench.core.errors import PolicyError, SetupError
 
 Progress = Callable[[int, int], None]
 """Called with (bytes done, bytes total) while a bundle downloads."""
@@ -162,3 +163,22 @@ def safe_extract(archive: Path, target: Path) -> None:
         _safe_extract(archive, target)
     except _UnsafeArchive as exc:
         raise SetupError(f"{archive} is not a safe archive: {exc}") from None
+
+
+def pin_weights(folder: Path) -> dict[str, str]:
+    """Hash every file under ``folder/weights`` with udcli's rules and rewrite agent.yaml's ``weights:`` block.
+
+    Returns the new ``{path: sha256}`` block. Raises :class:`PolicyError` when weights/ holds a file that cannot
+    be submitted (a symlink, a hidden file, an unsafe name).
+    """
+    agent = folder / "agent.yaml"
+    try:
+        local = _agent.hash_weights(folder)
+    except _agent.AgentError as exc:
+        raise PolicyError(str(exc), hint="weights/ may hold only regular files with safe names") from None
+    weights = {str(path): str(item.sha256) for path, item in local.items()}
+    text = str(_agent.rewrite_weights_block(agent.read_text(encoding="utf-8"), weights))
+    if not weights:  # an empty block would read as null
+        text = "\n".join("weights: {}" if line.rstrip() == "weights:" else line for line in text.split("\n"))
+    agent.write_text(text, encoding="utf-8")
+    return weights

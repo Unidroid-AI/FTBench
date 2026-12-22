@@ -71,7 +71,7 @@ def _tail(text: str, lines: int = 20) -> str:
     return "\n".join(text.strip().splitlines()[-lines:])
 
 
-def _open_dir(path: Path) -> Path:
+def open_dir(path: Path) -> Path:
     path.mkdir(parents=True, exist_ok=True)
     path.chmod(0o777)  # the containers write here as root with every capability dropped
     return path
@@ -170,7 +170,7 @@ class DockerRunner:
             if "@sha256:" in spec.brain_image:
                 self.images.pull(spec.brain_image)
             else:
-                self._pull_tag(spec.brain_image)
+                self.pull_tag(spec.brain_image)
         sandbox_id = self.docker.image_id(suite.sandbox.image)
         brain_id = self.docker.image_id(spec.brain_image)
         if sandbox_id is None or brain_id is None:
@@ -199,7 +199,7 @@ class DockerRunner:
         self._write_run_yaml(prepared)
         return prepared
 
-    def _pull_tag(self, ref: str) -> None:
+    def pull_tag(self, ref: str) -> None:
         if self._run(["docker", "pull", ref], timeout=7200).ok is False:
             raise SetupError(
                 f"brain image {ref} is not present and cannot be pulled",
@@ -236,11 +236,11 @@ class DockerRunner:
         spec, suite = p.spec, p.spec.suite
         logs = p.run_dir / "logs"
         logs.mkdir(exist_ok=True)
-        sockets = _open_dir(p.run_dir / "sockets")
-        out = _open_dir(p.run_dir / "out")
+        sockets = open_dir(p.run_dir / "sockets")
+        out = open_dir(p.run_dir / "out")
         config_dir = p.run_dir / "config"
         config_dir.mkdir(exist_ok=True)
-        brain_cache = _open_dir(paths.home() / "cache" / "brain" / p.policy.digest[:16])
+        brain_cache = open_dir(paths.home() / "cache" / "brain" / p.policy.digest[:16])
         eval_config = suite.eval_config.render(
             benchmark_id=suite.bundle.benchmark_id,
             num_episodes=spec.tier.num_episodes,
@@ -311,7 +311,7 @@ class DockerRunner:
         )
         if not started.ok:
             raise SetupError(f"the policy container could not start: {_tail(started.stderr, 3)}")
-        self._wait_for_sockets(brain_name, sockets, spec.replicas, brain_cfg.connect_wait_s, on_event)
+        self.wait_for_sockets(brain_name, sockets, spec.replicas, brain_cfg.connect_wait_s, on_event)
 
         on_event(RunEvent("stage", "Running the evaluation"))
         progress = SandboxProgress(p.bundle.info.task_count)
@@ -350,13 +350,13 @@ class DockerRunner:
             )
         return self._no_result(p, brain_name, out, logs, streamed.timed_out, timeout)
 
-    def _wait_for_sockets(self, name: str, sockets: Path, replicas: int, wait_s: float, on_event: EventSink) -> None:
+    def wait_for_sockets(self, name: str, sockets: Path, replicas: int, wait_s: float, on_event: EventSink) -> None:
         wanted = {f"brain-{i}.sock" for i in range(replicas)}
         deadline = self._clock() + wait_s
         while True:
             state = self.docker.state(name)
             if state is None or not state.alive:
-                raise self._brain_failure(name, state.exit_code if state else None, bool(state and state.oom_killed))
+                raise self.brain_failure(name, state.exit_code if state else None, bool(state and state.oom_killed))
             if all(_is_socket(sockets / n) for n in wanted):
                 break
             if self._clock() >= deadline:
@@ -370,7 +370,7 @@ class DockerRunner:
         if extra:
             raise PolicyError(f"the policy wrote other files to the socket folder: {', '.join(extra[:5])}")
 
-    def _brain_failure(self, name: str, exit_code: int | None, oom: bool) -> PolicyError:
+    def brain_failure(self, name: str, exit_code: int | None, oom: bool) -> PolicyError:
         tail = _tail(self.docker.logs(name, 20), 8)
         if oom:
             return PolicyError("the policy ran out of memory", hint="raise --brain-memory, or use a smaller policy")
@@ -395,7 +395,7 @@ class DockerRunner:
             )  # fmt: skip
         state = self.docker.state(brain_name)
         if state is not None and not state.alive:
-            exc = self._brain_failure(brain_name, state.exit_code, state.oom_killed)
+            exc = self.brain_failure(brain_name, state.exit_code, state.oom_killed)
             return RunOutcome("policy_failed", p.run_dir, reason=exc.message, hint=exc.hint)
         sandbox_log = (logs / "sandbox.log").read_text(encoding="utf-8", errors="replace")
         if "BrainTimeout" in sandbox_log:
