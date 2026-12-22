@@ -15,7 +15,8 @@ Isolated, reproducible Isaac Lab evaluation with confidence intervals and per-sk
 
 </div>
 
-> **Status: pre-alpha.** The commands below describe the planned 0.1 release. Today only `ftbench version` exists.
+> **Status: pre-alpha.** Machine checks, suites and downloads work today (`doctor`, `login`, `suites`, `pull`).
+> `ftbench run` and reports are next; the quick start below describes the planned 0.1 release.
 
 ## What it does
 
@@ -40,6 +41,19 @@ ftbench run tabletop-v1 --policy ./my_policy
 A policy is one Python class (a [brain-comm](https://github.com/Unidroid-AI/brain-comm) `Brain`) plus an
 `agent.yaml`. Requirements: Linux, an NVIDIA RTX GPU (RT cores; A100 and H100 are not supported by Isaac Sim's
 renderer), Docker and the NVIDIA Container Toolkit.
+
+## Works today
+
+```bash
+ftbench doctor                 # GPU, Docker, NVIDIA toolkit, memory, disk, account, downloads
+ftbench login                  # free API key from https://unidroid.ai/account/api-keys
+ftbench suites list
+ftbench suites show tabletop-v1
+ftbench pull tabletop-v1       # bundle (sha256 checked against the suite pin), repos, sandbox image
+ftbench pull tabletop-v1 --bundle ./franka-tabletop-v2.zip   # or a local archive or folder
+```
+
+Exit codes: 0 success, 1 usage, 2 setup (machine or downloads), 3 policy, 4 evaluation.
 
 ## Built on
 

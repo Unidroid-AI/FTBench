@@ -1,0 +1,62 @@
+# Franka Tabletop v1. Every pin below is immutable: a new bundle, image, commit, scorer or config value means
+# tabletop-v2, never an edit here. Episode ids and seeds come from the bundle (version + seed_salt), so every
+# run of a tier evaluates the same episodes.
+schema: ftbench.suite/1
+id: tabletop-v1
+title: Franka Tabletop v1
+description: >-
+  Language-conditioned tabletop manipulation with a Franka Panda arm in Isaac Lab 3.0: 60 tasks (pick up, place,
+  take out, centre, relative placement, stack, reorient, multi-step sequence, sort and count), 30 in a billiard
+  hall and 30 in a photo studio.
+robot: franka_panda
+
+bundle:
+  source: benchhub
+  benchmark_id: franka-tabletop-v2
+  sha256: dfa96c96a89dc3310b1b832708fd882da364284470ba375fe64d40932afa1ff9
+  size_bytes: 1219408194
+
+# Isaac Sim 6.1 (binary) + Isaac Lab 3.0 + brain-comm protocol 1.0, the image Unidroid validators run.
+sandbox:
+  image: ghcr.io/unidroid-ai/sandbox-isaaclab@sha256:f45cb937f52a14696bbbcdfc8a58a08623522fc5b66f7ab9d98891beb7de161d
+
+evaluator:
+  repo: https://github.com/Unidroid-AI/isaac-eval
+  commit: 570880ac939dbe23d51189abc72fab31748eca4a
+
+task:
+  repo: https://github.com/Unidroid-AI/task-franka-tabletop
+  commit: 4915229a64093947448ba50a274cd1e7ef149656
+
+scorer: manipulation.multitask/v1
+
+# Passed to isaac-eval as eval.yaml, with benchmark_env_id and num_episodes filled in.
+eval_config:
+  task_name: Unidroid-FrankaTabletop-Envhub-Play-v0
+  task_module: franka_tabletop.tasks
+  task_type: manipulation.multitask
+  scoring_version: v1
+  category: manipulation
+  runtime: brain
+  enable_cameras: true
+  env_config:
+    cfg_entry: franka_tabletop.env_cfg:build_cfg
+  max_episode_steps: 600
+  max_episode_time_s: 40.0
+  brain:
+    socket_dir: /run/brain
+    step_timeout_s: 120
+    open_loop_horizon: 8
+    connect_wait_s: 900
+    placement: paired
+
+default_tier: smoke
+tiers:
+  smoke:
+    description: Every task once. For checking a policy end to end; not for the leaderboard.
+    num_episodes: 1
+    leaderboard: false
+  full:
+    description: Every task three times, each with its own seed. The leaderboard tier.
+    num_episodes: 3
+    leaderboard: true
