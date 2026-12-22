@@ -53,10 +53,15 @@ eval_config:
 default_tier: smoke
 tiers:
   smoke:
-    description: Every task once. For checking a policy end to end; not for the leaderboard.
+    description: >-
+      Every task once, with episodes cut to 48 steps (6 policy calls). Checks that a policy runs end to end;
+      the score is not comparable with the full tier.
     num_episodes: 1
+    max_episode_steps: 48
+    timeout_s: 3600
     leaderboard: false
   full:
     description: Every task three times, each with its own seed. The leaderboard tier.
     num_episodes: 3
+    timeout_s: 7200
     leaderboard: true

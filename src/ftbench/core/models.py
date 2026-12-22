@@ -89,11 +89,18 @@ class EvalConfig(_Model):
     max_episode_time_s: float = Field(gt=0)
     brain: BrainSettings = Field(default_factory=BrainSettings)
 
-    def render(self, *, benchmark_id: str, num_episodes: int) -> dict[str, Any]:
-        """The ``eval.yaml`` mapping for one run."""
+    def render(self, *, benchmark_id: str, num_episodes: int, max_episode_steps: int | None = None) -> dict[str, Any]:
+        """The ``eval.yaml`` mapping for one run.
+
+        ``max_episode_steps`` shortens every episode (a quick tier). The time limit, which the scorer uses for its
+        speed term, shrinks by the same factor so the two stay consistent.
+        """
         data = self.model_dump(mode="json")
         data["benchmark_env_id"] = benchmark_id
         data["num_episodes"] = num_episodes
+        if max_episode_steps is not None and max_episode_steps != self.max_episode_steps:
+            data["max_episode_steps"] = max_episode_steps
+            data["max_episode_time_s"] = round(self.max_episode_time_s * max_episode_steps / self.max_episode_steps, 3)
         return data
 
 
@@ -103,7 +110,18 @@ class Tier(_Model):
     description: str = ""
     num_episodes: int = Field(gt=0, le=100)
     """Repeats of every task (scene and variant); each repeat has its own seed."""
+    timeout_s: int = Field(default=7200, ge=60, le=86400)
+    """Wall-clock limit for the evaluation inside the sandbox (``UNIDROID_EVAL_TIMEOUT``)."""
+    max_episode_steps: int | None = Field(default=None, gt=0)
+    """Shorter episodes than the suite's, for a quick end-to-end check. Scores are not comparable with full-length
+    episodes, so a leaderboard tier cannot set it."""
     leaderboard: bool = False
+
+    @model_validator(mode="after")
+    def _leaderboard_runs_full_episodes(self) -> Tier:
+        if self.leaderboard and self.max_episode_steps is not None:
+            raise ValueError("a leaderboard tier must run full-length episodes: remove max_episode_steps")
+        return self
 
 
 class Suite(_Model):
@@ -129,6 +147,11 @@ class Suite(_Model):
     def _default_tier_exists(self) -> Suite:
         if self.default_tier not in self.tiers:
             raise ValueError(f"default_tier {self.default_tier!r} is not one of the tiers: {', '.join(self.tiers)}")
+        full, chunk = self.eval_config.max_episode_steps, self.eval_config.brain.open_loop_horizon
+        for name, tier in self.tiers.items():
+            steps = tier.max_episode_steps
+            if steps is not None and not chunk <= steps <= full:
+                raise ValueError(f"tier {name}: max_episode_steps must be between {chunk} and {full}, got {steps}")
         return self
 
     @property
@@ -140,3 +163,72 @@ class Suite(_Model):
         """Digest of the suite's canonical JSON. Results record it, and ``compare`` refuses a mismatch."""
         canonical = json.dumps(self.model_dump(mode="json", by_alias=True), sort_keys=True, separators=(",", ":"))
         return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+# ---------------------------------------------------------------- results (ftbench.result/1)
+
+
+class ResultSuite(_Model):
+    id: str
+    tier: str
+    suite_sha256: Sha256
+    bundle_id: str
+    bundle_sha256: Sha256 | None
+    bundle_verified: bool
+    episodes_version: str
+    """The bundle's ``benchmark.yaml`` version: with ``num_episodes`` it fixes every episode id and seed."""
+    num_episodes: int
+    max_episode_steps: int
+    """Steps per episode in this run; a tier can shorten the suite's."""
+
+
+class ResultPolicy(_Model):
+    name: str
+    digest: Sha256
+    """sha256 over ``agent.yaml`` and the ``brain/`` sources. ``agent.yaml`` holds the weight hashes."""
+    agent_yaml_sha256: Sha256
+    image: str
+    image_id: str
+    """The local image id (``sha256:…``) the brain ran from."""
+
+
+class Metrics(_Model):
+    episodes: int = Field(ge=0)
+    successes: int = Field(ge=0)
+    success_rate: float = Field(ge=0, le=1)
+    success_ci95: tuple[float, float]
+    """Wilson 95% interval of the success rate."""
+
+
+class Provenance(_Model):
+    ftbench: str
+    runner: str
+    isolation: Literal["isolated", "trusted"]
+    sandbox_image: str
+    sandbox_image_id: str
+    eval_commit: CommitSha
+    task_commit: CommitSha
+    brain_comm_protocol: str
+    gpu: str
+    driver: str
+    started_at: str
+    finished_at: str
+    elapsed_s: float
+
+
+class Result(_Model):
+    """``ftbench-result.json``. Written only for a scored run."""
+
+    schema_: Literal["ftbench.result/1"] = Field(default="ftbench.result/1", alias="schema")
+    suite: ResultSuite
+    policy: ResultPolicy
+    score: float = Field(ge=0, le=1)
+    metrics: Metrics
+    axes: dict[str, Any] | None = None
+    """Per-axis success (skill, horizon, …) rebuilt from counts; informational, not part of the score."""
+    leaderboard_eligible: bool
+    notes: list[str] = Field(default_factory=list)
+    """Why a run is not leaderboard-eligible, and other caveats."""
+    provenance: Provenance
+
+    model_config = ConfigDict(extra="forbid", frozen=True, populate_by_name=True)

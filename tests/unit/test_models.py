@@ -36,6 +36,27 @@ def test_eval_config_render_fills_bundle_and_episodes(suite: Suite) -> None:
     assert rendered["num_episodes"] == 3
     assert rendered["runtime"] == "brain"
     assert rendered["brain"]["socket_dir"] == "/run/brain"
+    assert (rendered["max_episode_steps"], rendered["max_episode_time_s"]) == (600, 40.0)
+
+
+def test_a_shorter_tier_scales_the_time_limit_with_the_steps(suite: Suite) -> None:
+    rendered = suite.eval_config.render(benchmark_id="b", num_episodes=1, max_episode_steps=48)
+    assert (rendered["max_episode_steps"], rendered["max_episode_time_s"]) == (48, 3.2)
+
+
+@pytest.mark.parametrize(
+    ("tier", "message"),
+    [
+        ({"num_episodes": 1, "max_episode_steps": 48, "leaderboard": True}, "must run full-length episodes"),
+        ({"num_episodes": 1, "max_episode_steps": 4}, "between 8 and 600"),
+        ({"num_episodes": 1, "max_episode_steps": 601}, "between 8 and 600"),
+    ],
+)
+def test_tier_episode_length_is_checked(suite_data: dict[str, Any], tier: dict[str, Any], message: str) -> None:
+    data = copy.deepcopy(suite_data)
+    data["tiers"]["quick"] = tier
+    with pytest.raises(ValidationError, match=message):
+        Suite.model_validate(data)
 
 
 @pytest.mark.parametrize(

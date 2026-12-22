@@ -17,6 +17,7 @@ from ftbench.cli._console import console, err_console
 from ftbench.cli.doctor import doctor
 from ftbench.cli.login import login
 from ftbench.cli.pull import pull_command
+from ftbench.cli.run import run_command
 from ftbench.core.errors import FTBenchError
 
 app = typer.Typer(
@@ -30,6 +31,7 @@ app.command()(doctor)
 app.command()(login)
 app.add_typer(suites.app, name="suites")
 app.command("pull")(pull_command)
+app.command("run")(run_command)
 
 
 @app.command()
@@ -48,9 +50,9 @@ def main() -> None:
     try:
         app()
     except FTBenchError as exc:
-        err_console.print(f"[bold red]error:[/bold red] {exc.message}")
+        err_console.print(f"[bold red]error:[/bold red] {exc.message}", soft_wrap=True)
         if exc.hint:
-            err_console.print(f"[dim]fix:[/dim] {exc.hint}")
+            err_console.print(f"[dim]fix:[/dim] {exc.hint}", soft_wrap=True)
         raise SystemExit(int(exc.exit_code)) from None
 
 

@@ -15,8 +15,8 @@ Isolated, reproducible Isaac Lab evaluation with confidence intervals and per-sk
 
 </div>
 
-> **Status: pre-alpha.** Machine checks, suites and downloads work today (`doctor`, `login`, `suites`, `pull`).
-> `ftbench run` and reports are next; the quick start below describes the planned 0.1 release.
+> **Status: pre-alpha.** `doctor`, `login`, `suites`, `pull` and `run` work today. Reports, comparisons and
+> leaderboard submission are next; the quick start below describes the planned 0.1 release.
 
 ## What it does
 
@@ -51,7 +51,17 @@ ftbench suites list
 ftbench suites show tabletop-v1
 ftbench pull tabletop-v1       # bundle (sha256 checked against the suite pin), repos, sandbox image
 ftbench pull tabletop-v1 --bundle ./franka-tabletop-v2.zip   # or a local archive or folder
+
+# Evaluate a policy that holds the arm still (the floor every policy should beat) on the smoke tier:
+# every task once, with 48-step episodes
+docker build -t ftbench/brain-minimal:dev images/brain-minimal
+ftbench run tabletop-v1:smoke --policy examples/hold_policy --brain-image ftbench/brain-minimal:dev
 ```
+
+Each run writes a folder under `./ftbench-runs/` with `ftbench-result.json` (score, success rate with a 95%
+interval, per-axis breakdown, provenance), the raw isaac-eval outputs, `outcome.json` and the container logs.
+The policy container has no network, a read-only root and no capabilities; `--isolation trusted` lifts that for
+policies that call a remote server, and marks the result as not leaderboard-eligible.
 
 Exit codes: 0 success, 1 usage, 2 setup (machine or downloads), 3 policy, 4 evaluation.
 
@@ -72,6 +82,7 @@ uv sync --extra dev
 uv run ruff check . && uv run ruff format --check .
 uv run mypy
 uv run pytest -m unit
+uv run pytest -m integration   # real containers with a fake simulator; needs Docker, no GPU
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) and [DESIGN.md](DESIGN.md).

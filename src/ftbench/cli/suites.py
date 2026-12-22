@@ -86,10 +86,14 @@ def show(
     pins.add_row("suite sha256", s.sha256())
     console.print(pins)
     console.print()
-    tiers = Table("tier", "episodes per task", "leaderboard", "description", box=None)
+    tiers = Table("tier", "episodes per task", "steps", "time limit", "leaderboard", "description", box=None)
     for name, tier in s.tiers.items():
         label = f"{name} (default)" if name == s.default_tier else name
-        tiers.add_row(label, str(tier.num_episodes), "yes" if tier.leaderboard else "no", tier.description)
+        steps = str(tier.max_episode_steps or s.eval_config.max_episode_steps)
+        tiers.add_row(
+            label, str(tier.num_episodes), steps, f"{tier.timeout_s // 60} min",
+            "yes" if tier.leaderboard else "no", tier.description,
+        )  # fmt: skip
     console.print(tiers)
     if not bundle_ready:
         console.print(f"\n[dim]Fetch everything with[/dim] ftbench pull {s.id}")

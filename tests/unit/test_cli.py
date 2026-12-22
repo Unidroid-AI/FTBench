@@ -89,3 +89,26 @@ def test_login_saves_a_valid_key(monkeypatch: pytest.MonkeyPatch) -> None:
     assert "dev@example.test" in result.stdout
     assert "unidroid_abc" not in result.stdout
     assert udcli.api_key() == "unidroid_abc"
+
+
+@pytest.mark.parametrize(
+    ("items", "expected"),
+    [
+        ([], {}),
+        (["MALLOC_TRIM_THRESHOLD_=1", "A=b=c", "EMPTY="], {"MALLOC_TRIM_THRESHOLD_": "1", "A": "b=c", "EMPTY": ""}),
+    ],
+)
+def test_sandbox_env_parses_pairs(items: list[str], expected: dict[str, str]) -> None:
+    from ftbench.cli.run import parse_sandbox_env
+
+    assert parse_sandbox_env(items) == expected
+
+
+@pytest.mark.parametrize(
+    ("item", "message"), [("NOVALUE", "KEY=VALUE"), ("1X=2", "KEY=VALUE"), ("ACCEPT_EULA=N", "FTBench sets it")]
+)
+def test_sandbox_env_refuses_bad_or_own_names(item: str, message: str) -> None:
+    from ftbench.cli.run import parse_sandbox_env
+
+    with pytest.raises(UsageError, match=message):
+        parse_sandbox_env([item])

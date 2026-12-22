@@ -1,0 +1,9 @@
+# A policy that always returns zero actions: the smallest possible brain-comm policy, used by FTBench's tests.
+# On tabletop-v1 zeros are absolute joint targets of 0 rad, which drives the arm to its joint limits; use
+# examples/hold_policy as the do-nothing baseline there.
+entry: zero:ZeroBrain
+horizon: 8          # tabletop-v1 executes actions in open-loop chunks of 8
+action_dim: 8
+max_gpu_mem_gb: 1
+parent_submission: null
+weights: {}

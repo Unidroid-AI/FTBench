@@ -1,0 +1,15 @@
+# A policy that holds the arm where it is and keeps the gripper open: the floor every real policy should beat.
+# tabletop-v1 actions are absolute joint targets (7 arm joints [rad] + the finger joint, 0 = open), so "do
+# nothing" means repeating the current joint positions, not sending zeros.
+#
+#   ftbench run tabletop-v1 --policy examples/hold_policy --brain-image ftbench/brain-minimal:dev
+entry: hold:HoldBrain
+horizon: 8
+action_dim: 8
+max_gpu_mem_gb: 1
+parent_submission: null
+weights: {}
+# It ignores images, so it asks for one small camera to keep each step cheap.
+observation:
+  cameras: cam_wrist
+  image_hw: 64x64
