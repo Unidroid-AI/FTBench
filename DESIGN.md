@@ -63,9 +63,9 @@ All three fonts are variable, OFL-licensed and self-hosted (no third-party font 
 ## Motion
 
 - 150 ms for hover and press, 250 ms for panels expanding, `cubic-bezier(.2,.7,.2,1)`.
-- Hover lift at most 2 px. Number counters animate once on first view.
-- The hero rollout loops muted, with a poster frame. Under `prefers-reduced-motion` it shows the poster and all
-  transitions are instant.
+- Hover lift at most 2 px. Numbers do not count up.
+- The hero steps through task diagrams and has a Pause button. Under `prefers-reduced-motion` it starts paused and
+  all transitions are instant.
 
 ## Components
 
@@ -75,12 +75,13 @@ All three fonts are variable, OFL-licensed and self-hosted (no third-party font 
 | `Hero` | Display XL headline, one-line subtitle, primary + secondary button, `CodeBlock`, media on the right (stacks under 960 px) |
 | `CodeBlock` | `--bg-0`, mono, prompt `$` in `--text-3` and not selectable, copy button with "Copied" state announced via `aria-live` |
 | `StatStrip` | 3–4 numbers from data (never hard-coded), label under each |
-| `FlowDiagram` | Inline SVG: Policy → brain-comm → Isolated sandbox → Report; draws its connectors on first view |
+| `FlowDiagram` | Inline SVG: Policy → brain-comm → Isolated sandbox → Report |
 | `LeaderboardTable` | Semantic `<table>`, sortable headers (`aria-sort`), score as number ± CI plus an interval bar, axis mini-bars, badge, expandable row with `AxisBars` and `ProvenancePanel` |
 | `AxisBars` | Per level: success-rate bar with the Wilson interval as a whisker; level name and episode count |
 | `ProvenancePanel` | Digests shortened to 12 characters with copy, full value on hover/focus; the reproduce command |
 | `SuiteCard` | Title, robot, task count, tiers, pins summary, "Run it" command |
-| `TaskGallery` | Lazy 4:3 cards, filter chips (skill, background), keyboard-navigable, dialog with the larger view |
+| `TaskGallery` | Cards with a `Diagram`, filter chips (family, scene), keyboard-navigable, dialog with the larger view |
+| `Diagram` | Top-down start layout as inline SVG: objects to move in `--accent`, containers and references in dashed `--info`, clutter in `--text-3`. No renders of bundle assets: their licences are unverified |
 | `Badge` | verified (`--ok`), self-reported (`--warn`), trusted (`--info`) |
 | `Callout` | note / warning, left border in the status colour |
 | `Footer` | Links, licence, citation |

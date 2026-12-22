@@ -15,8 +15,9 @@ Isolated, reproducible Isaac Lab evaluation with confidence intervals and per-sk
 
 </div>
 
-> **Status: pre-alpha.** `doctor`, `login`, `suites`, `pull`, `policy`, `run`, `report` and `compare` work today.
-> Leaderboard submission and the website are next; the quick start below describes the planned 0.1 release.
+> **Status: pre-alpha.** `doctor`, `login`, `suites`, `pull`, `policy`, `run`, `report`, `compare` and
+> `submit` work today. The website is built but not published yet; the quick start below describes the planned 0.1
+> release.
 
 ## What it does
 
@@ -91,6 +92,12 @@ episode by its id and seed, and reports the score difference with a paired-boots
 test on the episodes only one run solved, and how many episodes played out identically. HTML reports are one
 self-contained file (no scripts, fonts or images fetched) that opens offline and prints in a light palette.
 
+Put a full-tier run on the leaderboard (one JSON file in a pull request; nothing is uploaded):
+
+```bash
+ftbench submit ftbench-runs/<run> --name "My policy" --organization "My lab"
+```
+
 Exit codes: 0 success, 1 usage, 2 setup (machine or downloads), 3 policy, 4 evaluation.
 
 ## Built on
@@ -113,6 +120,16 @@ uv run pytest -m unit
 uv run pytest -m integration   # real containers with a fake simulator; needs Docker, no GPU
 PYTHONPATH=src python scripts/reference_stats.py   # statistics vs numpy and scipy (needs both)
 ```
+
+The website is in `site/` (Astro and Starlight, Node.js 22.23 or newer):
+
+```bash
+cd site && npm ci
+npm run data          # checks leaderboard/ and writes the data and generated pages; data:sample for made-up rows
+npm run dev           # or: build, check, links, lighthouse
+```
+
+After a new suite version, `python scripts/export_tasks.py <suite>` writes its task list from the bundle.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) and [DESIGN.md](DESIGN.md).
 

@@ -1,0 +1,104 @@
+---
+import Badge from "./Badge.astro";
+import CodeBlock from "./CodeBlock.astro";
+import Score from "./Score.astro";
+import { type Row, type Suite, percent, short, words } from "../lib/data";
+interface Props { suite: Suite; rows: Row[]; tier: string }
+const { suite, rows, tier } = Astro.props;
+const shown = ["skill", "horizon", "clutter"].filter((axis) => rows.some((r) => r.axes[axis]));
+const columns = 6 + shown.length;
+const summary = (levels: Row["axes"][string]) => Object.entries(levels).map(([k, l]) => `${words(k)} ${percent(l.rate)}`).join(", ");
+---
+<div class="board-root">
+  <div class="toolbar">
+    <label class="sr" for={`q-${suite.id}`}>Search policies</label>
+    <input class="search" id={`q-${suite.id}`} type="search" placeholder="Search policies" />
+    <label class="toggle"><input type="checkbox" class="only-verified" /> Verified only</label>
+    <span class="label count" role="status">{rows.length} {rows.length === 1 ? "policy" : "policies"}</span>
+  </div>
+  <div class="tbl-wrap" tabindex="0" role="region" aria-label={`${suite.title} leaderboard`}><table class="board">
+    <caption>{suite.id}:{tier}. Scores run from 0 to 1, with 95% intervals. Open a row for its axes and provenance.</caption>
+    <thead><tr>
+      <th scope="col">#</th>
+      <th scope="col" data-key="name" aria-sort="none"><button type="button">Policy</button></th>
+      <th scope="col" data-key="score" aria-sort="descending"><button type="button">Score</button></th>
+      <th scope="col" data-key="success" aria-sort="none"><button type="button">Success</button></th>
+      {shown.map((axis) => <th scope="col">{words(axis)[0].toUpperCase() + axis.slice(1)}</th>)}
+      <th scope="col">Status</th>
+      <th scope="col" data-key="date" aria-sort="none"><button type="button">Date</button></th>
+    </tr></thead>
+    {rows.map((r) => (
+      <tbody data-name={r.name.toLowerCase()} data-org={r.organization.toLowerCase()} data-score={r.score[0]} data-success={r.success[0]} data-date={r.submitted} data-verified={r.verified ? "1" : "0"} id={`${suite.id}-${r.slug}`}>
+        <tr class="main">
+          <td class="rank">{r.rank}</td>
+          <th scope="row"><button class="open" type="button" aria-expanded="false" aria-controls={`d-${suite.id}-${r.slug}`}>{r.name}</button><span class="org">{r.organization}</span></th>
+          <td><Score value={r.score} /></td>
+          <td class="mono">{percent(r.success[0])}</td>
+          {shown.map((axis) => <td><span class="minis" aria-hidden="true">{Object.values(r.axes[axis] ?? {}).map((l) => <i style={`height:${Math.max(2, l.rate * 22)}px`}></i>)}</span><span class="sr">{summary(r.axes[axis] ?? {})}</span></td>)}
+          <td><Badge verified={!!r.verified} /></td>
+          <td class="mono">{r.submitted}</td>
+        </tr>
+        <tr class="detail" id={`d-${suite.id}-${r.slug}`} hidden><td colspan={columns}><div class="inner">
+          <div>{Object.entries(r.axes).map(([axis, levels]) => <div class="axis"><h4>Success by {words(axis)}</h4><ul class="bars">{Object.entries(levels).map(([level, l]) => (
+            <li><span>{words(level)}</span><span class="track" aria-hidden="true"><i style={`width:${l.rate * 100}%`}></i><s style={`left:${l.low * 100}%;width:${(l.high - l.low) * 100}%`}></s></span><span class="mono">{percent(l.rate)} <span class="sr">of</span><span aria-hidden="true">·</span> {l.episodes} ep.</span></li>))}</ul></div>)}</div>
+          <div class="prov"><h4>Provenance</h4>
+            <dl class="facts">
+              <dt>Success</dt><dd>{r.successes} of {r.episodes} episodes ({percent(r.success[1])}–{percent(r.success[2])})</dd>
+              <dt>Policy</dt><dd title={r.policy_digest}>sha256 {short(r.policy_digest)}</dd>
+              <dt>Image</dt><dd>{r.policy_image}</dd>
+              <dt>Suite</dt><dd title={suite.suite_sha256}>{suite.id} sha256 {short(suite.suite_sha256)}</dd>
+              <dt>GPU</dt><dd>{r.gpu}, driver {r.driver}</dd>
+              <dt>FTBench</dt><dd>{r.ftbench}</dd>
+              {r.verified && <><dt>Re-run</dt><dd>{r.verified.score.toFixed(3)} by {r.verified.by}, {r.verified.date}</dd></>}
+            </dl>
+            <p style="font-size:15px;margin:14px 0">{r.links.paper && <a href={r.links.paper} rel="nofollow">Paper</a>} {r.links.code && <a href={r.links.code} rel="nofollow">Code</a>}</p>
+            <CodeBlock label={`Reproduce ${r.name}`} lines={[`ftbench run ${suite.id}:${r.tier} --policy <folder> \\\n  --brain-image ${r.policy_image}`]} />
+          </div>
+        </div></td></tr>
+      </tbody>))}
+  </table></div>
+</div>
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>(".board-root")) {
+    const table = root.querySelector("table")!;
+    const groups = [...table.tBodies];
+    const heads = [...table.querySelectorAll<HTMLElement>("th[data-key]")];
+    const search = root.querySelector<HTMLInputElement>(".search")!;
+    const only = root.querySelector<HTMLInputElement>(".only-verified")!;
+    const count = root.querySelector(".count")!;
+    const filter = () => {
+      const query = search.value.trim().toLowerCase();
+      let visible = 0;
+      for (const g of groups) {
+        const show = (!only.checked || g.dataset.verified === "1") && `${g.dataset.name} ${g.dataset.org}`.includes(query);
+        g.hidden = !show;
+        visible += Number(show);
+      }
+      count.textContent = `${visible} ${visible === 1 ? "policy" : "policies"}`;
+    };
+    search.addEventListener("input", filter);
+    only.addEventListener("change", filter);
+    for (const head of heads) head.querySelector("button")!.addEventListener("click", () => {
+      const key = head.dataset.key!, numeric = key === "score" || key === "success";
+      const current = head.getAttribute("aria-sort");
+      const descending = current === "none" ? key !== "name" : current === "ascending";
+      for (const h of heads) h.setAttribute("aria-sort", h === head ? (descending ? "descending" : "ascending") : "none");
+      groups.sort((a, b) => {
+        const x = a.dataset[key]!, y = b.dataset[key]!;
+        return (numeric ? Number(x) - Number(y) : x.localeCompare(y)) * (descending ? -1 : 1);
+      });
+      table.append(...groups);
+    });
+    table.addEventListener("click", (event) => {
+      const button = (event.target as Element).closest<HTMLButtonElement>("button.open");
+      if (button) toggle(button);
+    });
+    const toggle = (button: HTMLButtonElement, open = button.getAttribute("aria-expanded") !== "true") => {
+      button.setAttribute("aria-expanded", String(open));
+      document.getElementById(button.getAttribute("aria-controls")!)!.hidden = !open;
+    };
+    // A link to an entry (#suite-slug) opens it.
+    const linked = groups.find((g) => `#${g.id}` === location.hash);
+    if (linked) toggle(linked.querySelector<HTMLButtonElement>("button.open")!, true);
+  }
+</script>

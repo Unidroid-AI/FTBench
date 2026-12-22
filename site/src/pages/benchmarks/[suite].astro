@@ -1,0 +1,92 @@
+---
+import Base from "../../layouts/Base.astro";
+import CodeBlock from "../../components/CodeBlock.astro";
+import Diagram from "../../components/Diagram.astro";
+import Legend from "../../components/Legend.astro";
+import { data, href, tally, taskNumber, words, type Suite } from "../../lib/data";
+export const getStaticPaths = () => data.suites.map((suite) => ({ params: { suite: suite.id }, props: { suite } }));
+interface Props { suite: Suite }
+const { suite } = Astro.props;
+const mixes: [string, [string, number][]][] = [
+  ["Task families", tally(suite.tasks, (t) => t.family)],
+  ["Horizon", tally(suite.tasks, (t) => t.tags.horizon)],
+  ["Clutter", tally(suite.tasks, (t) => t.tags.clutter)],
+];
+const filters: [string, string, string[]][] = [
+  ["family", "Family", tally(suite.tasks, (t) => t.family).map(([v]) => v)],
+  ["scene", "Scene", tally(suite.tasks, (t) => t.tags.scene).map(([v]) => v)],
+];
+const names = (task: (typeof suite.tasks)[number], role: string) => task.layout.filter((s) => s.role === role).map((s) => words(s.name)).join(", ");
+const at = (pin: { repo: string; commit: string }) => ({ url: `${pin.repo}/tree/${pin.commit}`, name: `${pin.repo.split("/").at(-1)} @ ${pin.commit.slice(0, 12)}` });
+---
+<Base title={`${suite.title} | FTBench`} card={suite.id} description={`${suite.tasks.length} language-conditioned manipulation tasks: pins, tiers and every task's instruction and layout.`}>
+  <div class="wrap">
+    <div class="page-head"><h1>{suite.title}</h1><p class="lede">{suite.description}</p></div>
+    <div class="split">
+      <div class="panel">
+        <h2>Run it</h2>
+        <CodeBlock lines={Object.keys(suite.tiers).map((tier) => `ftbench run ${suite.id}:${tier} --policy ./my_policy \\\n    --brain-image <image>`)} />
+        <h2>Tiers</h2>
+        <div class="tbl-wrap" tabindex="0" role="region" aria-label="Tiers"><table>
+          <thead><tr><th scope="col">Tier</th><th scope="col">Episodes</th><th scope="col">Steps each</th><th scope="col">Leaderboard</th></tr></thead>
+          <tbody>{Object.entries(suite.tiers).map(([name, tier]) => <tr><th scope="row" class="mono">{name}</th><td>{suite.tasks.length * tier.num_episodes}</td><td>{tier.max_episode_steps ?? suite.eval_config.max_episode_steps}</td><td>{tier.leaderboard ? "yes" : "no"}</td></tr>)}</tbody>
+        </table></div>
+        <h2>Pins</h2>
+        <dl class="facts">
+          <dt>Bundle</dt><dd>{suite.bundle.benchmark_id}, {(suite.bundle.size_bytes / 1e9).toFixed(1)} GB<br />sha256 {suite.bundle.sha256}</dd>
+          <dt>Sandbox</dt><dd>{suite.sandbox.image}</dd>
+          {[["Evaluator", at(suite.evaluator)], ["Task", at(suite.task)]].map(([label, pin]) => <><dt>{label as string}</dt><dd><a href={(pin as { url: string }).url}>{(pin as { name: string }).name}</a></dd></>)}
+          <dt>Scorer</dt><dd>{suite.scorer}</dd>
+          <dt>Suite</dt><dd>sha256 {suite.suite_sha256}</dd>
+        </dl>
+      </div>
+      <div class="panel">{mixes.map(([title, counts]) => <><h2>{title}</h2><ul class="bars">{counts.map(([level, n]) => <li><span>{words(level)}</span><span class="track" aria-hidden="true"><i style={`width:${(n / counts[0][1]) * 100}%`}></i></span><span class="mono">{n}</span></li>)}</ul></>)}</div>
+    </div>
+
+    <section class="section" style="margin-top:72px" aria-labelledby="tasks">
+      <div class="sec-head" style="margin-bottom:20px"><div><h2 id="tasks">Tasks</h2><p>Each card shows the instruction the policy gets and the start layout from above. The robot sits at the bottom edge. These are diagrams of positions and sizes, not camera images.</p></div><span class="label" id="shown" role="status">{suite.tasks.length} tasks</span></div>
+      {filters.map(([key, label, values]) => <fieldset class="chips" data-key={key}><legend>{label}</legend>{["all", ...values].map((v) => <button class="chip" type="button" aria-pressed={v === "all"} data-value={v}>{words(v)}</button>)}</fieldset>)}
+      <div style="margin-top:18px"><Legend /></div>
+      <ul class="gallery">{suite.tasks.map((task) => (
+        <li data-family={task.family} data-scene={task.tags.scene}><button class="tcard" type="button" aria-haspopup="dialog" data-title={task.instruction}
+          data-meta={`Task ${taskNumber(task)} · ${task.family} · ${words(task.tags.horizon)} horizon · ${words(task.tags.clutter)} clutter · ${words(task.tags.scene)}`}
+          data-move={names(task, "object")} data-goal={names(task, "goal")}>
+          <Diagram task={task} table={suite.table!} labels />
+          <span class="tx"><b>{task.instruction}</b><small>{task.family} · {words(task.tags.horizon)} · {words(task.tags.clutter)}</small></span>
+        </button></li>))}</ul>
+      <p class="label" style="margin-top:24px">Results on this suite: <a href={href("leaderboard/")}>leaderboard</a></p>
+    </section>
+  </div>
+  <dialog aria-labelledby="dlg-title"><div id="dlg-view"></div><div class="body"><div><h2 id="dlg-title"></h2><p id="dlg-meta"></p><p id="dlg-move"></p><p id="dlg-goal"></p></div><button class="btn small" type="button" id="dlg-close">Close</button></div></dialog>
+</Base>
+<style is:global>.tcard .diagram text { display: none; }</style>
+<script>
+  const items = [...document.querySelectorAll<HTMLElement>(".gallery > li")];
+  const active: Record<string, string> = {};
+  for (const group of document.querySelectorAll<HTMLElement>("fieldset.chips")) group.addEventListener("click", (event) => {
+    const chip = (event.target as Element).closest<HTMLButtonElement>(".chip");
+    if (!chip) return;
+    for (const c of group.querySelectorAll(".chip")) c.setAttribute("aria-pressed", String(c === chip));
+    active[group.dataset.key!] = chip.dataset.value!;
+    let shown = 0;
+    for (const item of items) {
+      item.hidden = Object.entries(active).some(([key, value]) => value !== "all" && item.dataset[key] !== value);
+      shown += Number(!item.hidden);
+    }
+    document.getElementById("shown")!.textContent = `${shown} ${shown === 1 ? "task" : "tasks"}`;
+  });
+  const dialog = document.querySelector("dialog")!;
+  const put = (id: string, text: string) => (document.getElementById(id)!.textContent = text);
+  document.querySelector(".gallery")!.addEventListener("click", (event) => {
+    const card = (event.target as Element).closest<HTMLButtonElement>(".tcard");
+    if (!card) return;
+    document.getElementById("dlg-view")!.replaceChildren(card.querySelector("svg")!.cloneNode(true));
+    put("dlg-title", card.dataset.title!);
+    put("dlg-meta", card.dataset.meta!);
+    put("dlg-move", `To be moved: ${card.dataset.move}`);
+    put("dlg-goal", card.dataset.goal ? `Container or reference: ${card.dataset.goal}` : "");
+    dialog.showModal();
+  });
+  document.getElementById("dlg-close")!.addEventListener("click", () => dialog.close());
+  dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); });
+</script>

@@ -1,0 +1,9 @@
+---
+/** A number with its 95% interval, as text and as a bar on a 0 to 1 scale. */
+interface Props { value: number[] }
+const [mean, low, high] = Astro.props.value;
+---
+<span class="score">
+  <b>{mean.toFixed(3)}</b><small>{low.toFixed(3)}–{high.toFixed(3)}</small>
+  <span class="ci" aria-hidden="true"><i style={`left:${low * 100}%;width:${(high - low) * 100}%`}></i><u style={`left:calc(${mean * 100}% - 1px)`}></u></span>
+</span>

@@ -111,12 +111,16 @@ class Registry:
         if ref.endswith((".yaml", ".yml")) or "/" in ref:
             path = Path(ref).expanduser()
             return SuiteEntry(load_suite_file(path), str(path))
+        return self.get_id(ref)
+
+    def get_id(self, suite_id: str) -> SuiteEntry:
+        """A registered suite by id only (never a path), for ids that come from files."""
         try:
-            return self._entries[ref]
+            return self._entries[suite_id]
         except KeyError:
             known = ", ".join(self._entries) or "none"
             raise UsageError(
-                f"unknown suite {ref!r}", hint=f"known suites: {known} (see `ftbench suites list`)"
+                f"unknown suite {suite_id!r}", hint=f"known suites: {known} (see `ftbench suites list`)"
             ) from None
 
     def resolve(self, ref: str) -> tuple[SuiteEntry, str, Tier]:

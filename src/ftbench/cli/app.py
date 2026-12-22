@@ -19,6 +19,7 @@ from ftbench.cli.login import login
 from ftbench.cli.pull import pull_command
 from ftbench.cli.report import compare_command, report_command
 from ftbench.cli.run import run_command
+from ftbench.cli.submit import submit_command
 from ftbench.core.errors import FTBenchError
 
 app = typer.Typer(
@@ -36,6 +37,7 @@ app.command("pull")(pull_command)
 app.command("run")(run_command)
 app.command("report")(report_command)
 app.command("compare")(compare_command)
+app.command("submit")(submit_command)
 
 
 @app.command()

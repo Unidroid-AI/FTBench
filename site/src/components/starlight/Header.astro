@@ -1,0 +1,12 @@
+---
+import Search from "@astrojs/starlight/components/Search.astro";
+import SiteHeader from "../SiteHeader.astro";
+---
+<SiteHeader banner={false}><Search /></SiteHeader>
+<style is:global>
+  @media (max-width: 71.99rem) { .header .site-nav .brand span, .header .site-nav .gh { display: none; } }
+  @media (max-width: 49.99rem) {
+    .header .site-nav nav { display: none; }
+    .header .site-nav { justify-content: space-between; }
+  }
+</style>

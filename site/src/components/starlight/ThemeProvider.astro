@@ -1,0 +1,8 @@
+---
+// FTBench is dark only (DESIGN.md). Starlight renders this in <head>, so it also preloads the text fonts.
+import fraunces from "@fontsource-variable/fraunces/files/fraunces-latin-opsz-normal.woff2?url";
+import atkinson from "@fontsource-variable/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-wght-normal.woff2?url";
+---
+<link rel="preload" href={fraunces} as="font" type="font/woff2" crossorigin />
+<link rel="preload" href={atkinson} as="font" type="font/woff2" crossorigin />
+<script is:inline>document.documentElement.dataset.theme = "dark";</script>

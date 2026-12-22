@@ -1,0 +1,59 @@
+---
+import Base from "../layouts/Base.astro";
+import { boardTier, data, href } from "../lib/data";
+const suite = data.suites[data.suites.length - 1];
+const [tierName, tier] = boardTier(suite)!;
+---
+<Base title="Methodology | FTBench" card="methodology" description="How FTBench picks episodes, scores them, computes intervals and compares policies, and what it cannot tell you.">
+  <div class="wrap"><div class="page-head"><h1>Methodology</h1><p class="lede">What a score means, how sure you can be of it, and what it leaves out.</p></div>
+  <div class="prose">
+    <h2>Episodes and seeds</h2>
+    <p>The {tierName} tier of <a href={href(`benchmarks/${suite.id}/`)}>{suite.id}</a> plays {suite.tasks.length} tasks {tier.num_episodes} times each: {suite.tasks.length * tier.num_episodes} episodes of up to {suite.eval_config.max_episode_steps} steps. Episode ids and seeds are derived from the benchmark bundle, never from the clock or the machine, so every run of a tier plays the same episodes.</p>
+    <p>The bundle, the simulator image and the evaluator and task code are pinned by sha256 or commit. A result records them, and <code>ftbench compare</code> refuses two runs whose pins differ.</p>
+
+    <h2>From episode to score</h2>
+    <p>The pinned evaluator (scorer <code>{suite.scorer}</code>) scores each episode between 0 and 1:</p>
+    <pre class="formula" tabindex="0" aria-label="Episode score formula">{`episode    = 0.70 · progress + 0.30 · finished · quality
+quality    = 0.70 · speed + 0.30 · smoothness
+speed      = 1 − time / ${suite.eval_config.max_episode_time_s.toFixed(0)} s, clipped to 0…1
+smoothness = hand-path smoothness (SPARC), rescaled to 0…1`}</pre>
+    <ul>
+      <li><strong>Progress</strong> is the share of the task's subgoals reached at any point in the episode.</li>
+      <li><strong>Quality</strong> counts only when the task is finished. A finished episode scores at least 0.70; an unfinished one at most 0.70.</li>
+      <li>A task's score is the mean of its episodes, and <strong>the suite score is the plain mean of the task scores</strong>.</li>
+    </ul>
+    <p>So the score is not a success rate: partial progress earns credit. Reports always show both.</p>
+
+    <h2>Intervals</h2>
+    <ul>
+      <li><strong>Score:</strong> a 95% percentile bootstrap over tasks (10,000 resamples, fixed seed). It answers "how much would the score move with another draw of tasks like these?"</li>
+      <li><strong>Success rate, overall and per axis level:</strong> a 95% Wilson interval, which stays sensible for few episodes and for rates near 0 or 1. It treats episodes as independent, although repeats of one task are related, so it can be a little too narrow.</li>
+    </ul>
+
+    <h2>Axes</h2>
+    <p>Every task is tagged by the pinned task code, and success is reported per tag. Tags never change the score.</p>
+    <div class="tbl-wrap" tabindex="0" role="region" aria-label="Axes"><table>
+      <thead><tr><th scope="col">Axis</th><th scope="col">Levels</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Skill</th><td>container, place on, other (lift, reorient, centre and so on)</td></tr>
+        <tr><th scope="row">Horizon</th><td>single: one thing to do; multi: two; many: three or more, or an ordered sequence</td></tr>
+        <tr><th scope="row">Clutter</th><td>objects the task does not mention. Sparse: up to 3; medium: 4 to 9; dense: 10 or more</td></tr>
+        <tr><th scope="row">Scene</th><td>the background environment</td></tr>
+      </tbody></table></div>
+
+    <h2>Comparing two policies</h2>
+    <p>Two runs of one tier play identical episodes, so <code>ftbench compare</code> pairs them episode by episode. That removes the variation between tasks and is far more sensitive than checking whether two intervals overlap. It reports the score difference with a paired-bootstrap interval, and an exact McNemar test on the episodes that only one of the two policies solved.</p>
+
+    <h2>Isolation</h2>
+    <p>On a leaderboard run the policy container has no network, a read-only root filesystem, no Linux capabilities, and limits on memory and processes. It sees its own folder and a socket. It never sees the tasks, the success tests or the simulator state beyond the observations of the task.</p>
+
+    <h2>Limits</h2>
+    <ul>
+      <li><strong>The suite is public.</strong> A policy can be tuned to these exact tasks, and a high score then says little about new ones. Unidroid's <a href="https://unidroid.ai/challenges">challenges</a> evaluate on hidden tasks.</li>
+      <li><strong>Simulation is not the real world.</strong> A score ranks policies in this simulator. FTBench makes no claim about transfer to a real robot.</li>
+      <li><strong>Repeats are not perfectly identical.</strong> Seeds are fixed, but GPU physics and rendering, and some policies, are not fully deterministic.</li>
+      <li><strong>Episodes are not cut short on failure.</strong> A failed episode runs to the step limit.</li>
+      <li><strong>Self-reported means exactly that.</strong> Automated checks prove that a file is consistent with the suite, not that the run happened. Only the verified badge does that.</li>
+    </ul>
+  </div></div>
+</Base>

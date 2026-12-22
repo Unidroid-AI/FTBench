@@ -1,0 +1,25 @@
+---
+import Base from "../layouts/Base.astro";
+import CodeBlock from "../components/CodeBlock.astro";
+import { boardTier, data, GITHUB, href } from "../lib/data";
+const suite = data.suites[data.suites.length - 1];
+const [tier] = boardTier(suite)!;
+---
+<Base title="Submit a result | FTBench" card="submit" description="Add your robot policy to the FTBench leaderboard with one file and a pull request.">
+  <div class="wrap"><div class="page-head"><h1>Submit a result</h1><p class="lede">A submission is one JSON file in a pull request. Nothing is uploaded by the tool, and your weights stay with you.</p></div>
+  <div class="prose">
+    <h2>1. Run the {tier} tier</h2>
+    <p>Use the default isolated mode, and a policy image that is pushed to a registry and named by digest, so that others can run it.</p>
+    <CodeBlock lines={[`ftbench run ${suite.id}:${tier} --policy ./my_policy \\\n  --brain-image ghcr.io/you/brain@sha256:<digest>`]} />
+    <h2>2. Write the entry</h2>
+    <p>In a clone of the <a href={GITHUB}>FTBench repository</a>:</p>
+    <CodeBlock lines={[`ftbench submit ftbench-runs/<run> \\\n  --name "My policy" --organization "My lab" \\\n  --code https://github.com/you/my-policy`]} />
+    <p>The command checks the run first and says what is wrong if it cannot be listed. The file holds your result, the pins, the GPU model, and a score per task.</p>
+    <h2>3. Open a pull request</h2>
+    <p>Add only that file. An automated check recomputes the score, intervals and axes from the per-task counts, compares every pin with the suite, and refuses missing tasks or a policy that is already listed. After the merge your policy appears as <strong>self-reported</strong>.</p>
+    <h2>4. Get it verified</h2>
+    <p>A maintainer re-runs your image and policy folder. If the score is within {data.verify_tolerance} of yours, the entry is marked <strong>verified</strong>. For that, link a policy folder that a maintainer can download, weights included.</p>
+    <p class="note">Policies that call a remote server need <code>--isolation trusted</code> and cannot be listed: nobody can check what answered.</p>
+    <p>The file format is described by the <a href={href("schemas/entry-v1.json")}>entry schema</a>. See also the <a href={href("docs/guides/submit/")}>submission guide</a> for common refusals.</p>
+  </div></div>
+</Base>

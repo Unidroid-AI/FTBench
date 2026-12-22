@@ -15,3 +15,10 @@ site/node_modules/
 site/dist/
 site/.astro/
 .env
+# Written by scripts/export_site_data.py
+site/src/generated/
+site/public/schemas/
+site/src/content/docs/docs/reference/cli.md
+site/src/content/docs/docs/reference/exit-codes.md
+site/src/content/docs/docs/guides/policies.md
+site/src/content/docs/docs/project/changelog.md

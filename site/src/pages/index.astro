@@ -1,0 +1,98 @@
+---
+import Base from "../layouts/Base.astro";
+import Badge from "../components/Badge.astro";
+import CodeBlock from "../components/CodeBlock.astro";
+import Diagram from "../components/Diagram.astro";
+import EmptyBoard from "../components/EmptyBoard.astro";
+import Legend from "../components/Legend.astro";
+import Score from "../components/Score.astro";
+import { boardTier, data, href, percent, taskNumber } from "../lib/data";
+const suite = data.suites[data.suites.length - 1];
+const rows = data.leaderboard[suite.id] ?? [];
+const [tierName, tier] = boardTier(suite)!;
+// One task of every family, so the hero shows the range of the suite.
+const families = [...new Set(suite.tasks.map((t) => t.family))];
+const slides = families.map((f) => suite.tasks.filter((t) => t.family === f).sort((a, b) => b.layout.length - a.layout.length)[0]);
+const axes = new Set(suite.tasks.flatMap((t) => Object.keys(t.tags)));
+const why = [
+  ["Open", "BSD-3-Clause code, from the runner to the statistics. Use it in research and in products."],
+  ["Isolated", "Your policy runs with no network, a read-only root and no capabilities. It never shares a container with the simulator."],
+  ["Reproducible", "Bundle, simulator image and evaluator are pinned by digest or commit. Every run sees the same episodes and seeds."],
+  ["Honest statistics", "A 95% interval on every score, a breakdown by axis, and paired tests when you compare two policies."],
+];
+---
+<Base title="FTBench: benchmark any robot policy" description="Isolated, reproducible Isaac Lab evaluation for robot policies, with confidence intervals and per-skill breakdowns.">
+  <div class="hero"><div class="wrap">
+    <div>
+      <h1>Benchmark any robot policy. <em class="hl">One command.</em></h1>
+      <p class="lede">Isolated, reproducible evaluation in Isaac Lab, with a confidence interval on every score.</p>
+      <div class="cta"><a class="btn primary" href={href("docs/start/install/")}>Get started</a><a class="btn" href={href("leaderboard/")}>View leaderboard</a></div>
+      <CodeBlock label="Quick start" lines={["pip install ftbench", "ftbench doctor", `ftbench run ${suite.id} --policy ./my_policy \\\n    --brain-image <image>`]} />
+    </div>
+    <figure class="media" id="tasks">
+      <div class="stage">{slides.map((t, i) => <div class:list={["slide", { on: i === 0 }]} data-text={t.instruction} data-label={`Task ${taskNumber(t)}: ${t.family.toLowerCase()}`}><Diagram task={t} table={suite.table!} /></div>)}</div>
+      <figcaption>
+        <div class="row"><span class="label" id="slide-label">Task {taskNumber(slides[0])}: {slides[0].family.toLowerCase()}</span><button class="btn small" id="pause" type="button" hidden>Pause</button></div>
+        <p class="instr" id="slide-text">{slides[0].instruction}</p>
+        <Legend />
+      </figcaption>
+    </figure>
+  </div></div>
+
+  <div class="wrap">
+    <dl class="stats">
+      <div><dt>language-conditioned tasks</dt><dd>{suite.tasks.length}</dd></div>
+      <div><dt>episodes in a leaderboard run</dt><dd>{suite.tasks.length * tier.num_episodes}</dd></div>
+      <div><dt>axes in the breakdown</dt><dd>{axes.size}</dd></div>
+      <div><dt>{rows.length === 1 ? "policy" : "policies"} on the leaderboard</dt><dd>{rows.length}</dd></div>
+    </dl>
+  </div>
+
+  <section class="wrap section" aria-labelledby="how">
+    <div class="sec-head"><div><h2 id="how">Your policy never touches the simulator.</h2>
+      <p>Write one Python class. FTBench runs it in its own container, connects it to a pinned Isaac Lab sandbox, and turns the episodes into a report you can reproduce.</p></div></div>
+    <ol class="flow">
+      <li class="node"><h3>Your policy</h3><p>A brain-comm <code class="mono">Brain</code> class with an <code class="mono">act()</code> method, plus an <code class="mono">agent.yaml</code>. Bring any model.</p></li>
+      <li class="link" aria-hidden="true"><svg viewBox="0 0 120 18" preserveAspectRatio="none"><path d="M8 9H112" /></svg>Unix socket</li>
+      <li class="node accent"><h3>Pinned sandbox</h3><p>Isaac Sim 6.1 and Isaac Lab 3.0, with the evaluator and tasks fixed by commit.</p></li>
+      <li class="link" aria-hidden="true"><svg viewBox="0 0 120 18" preserveAspectRatio="none"><path d="M8 9H112" /></svg>episodes</li>
+      <li class="node"><h3>Report</h3><p>Score with its interval, success rate, axes, provenance, and paired comparison with any other run.</p></li>
+    </ol>
+  </section>
+
+  <section class="wrap section" aria-labelledby="board">
+    <div class="sec-head"><div><h2 id="board">Leaderboard</h2><p>{suite.title}, {tierName} tier.</p></div>{rows.length > 0 && <a class="btn" href={href("leaderboard/")}>Full leaderboard</a>}</div>
+    {rows.length === 0 ? <EmptyBoard suite={suite.id} tier={tierName} /> : (
+      <div class="tbl-wrap" tabindex="0" role="region" aria-labelledby="board"><table class="board">
+        <caption>Top {Math.min(5, rows.length)} of {rows.length}. Intervals are 95%.</caption>
+        <thead><tr><th scope="col">#</th><th scope="col">Policy</th><th scope="col">Score</th><th scope="col">Success</th><th scope="col">Status</th></tr></thead>
+        <tbody>{rows.slice(0, 5).map((r) => <tr><td class="rank">{r.rank}</td><th scope="row">{r.name}<span class="org" style="padding:0">{r.organization}</span></th><td><Score value={r.score} /></td><td class="mono">{percent(r.success[0])}</td><td><Badge verified={!!r.verified} /></td></tr>)}</tbody>
+      </table></div>)}
+  </section>
+
+  <section class="wrap section" aria-labelledby="why">
+    <div class="sec-head"><h2 id="why">Built to be trusted, not just run.</h2></div>
+    <div class="cards">{why.map(([title, text]) => <div class="card"><h3>{title}</h3><p>{text}</p></div>)}</div>
+  </section>
+</Base>
+<script>
+  const slides = [...document.querySelectorAll<HTMLElement>("#tasks .slide")];
+  const label = document.getElementById("slide-label")!, text = document.getElementById("slide-text")!;
+  const pause = document.getElementById("pause") as HTMLButtonElement;
+  let index = 0, timer = 0;
+  const next = () => {
+    slides[index].classList.remove("on");
+    index = (index + 1) % slides.length;
+    slides[index].classList.add("on");
+    label.textContent = slides[index].dataset.label!;
+    text.textContent = slides[index].dataset.text!;
+  };
+  const set = (playing: boolean) => {
+    clearInterval(timer);
+    if (playing) timer = window.setInterval(next, 4500);
+    pause.textContent = playing ? "Pause" : "Play";
+  };
+  pause.hidden = false;
+  pause.addEventListener("click", () => set(pause.textContent === "Play"));
+  set(!matchMedia("(prefers-reduced-motion: reduce)").matches);
+</script>

@@ -1,0 +1,80 @@
+---
+import "../styles/fonts.css";
+import "../generated/tokens.css";
+import "../styles/site.css";
+import fraunces from "@fontsource-variable/fraunces/files/fraunces-latin-opsz-normal.woff2?url";
+import atkinson from "@fontsource-variable/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-wght-normal.woff2?url";
+import SiteHeader from "../components/SiteHeader.astro";
+import { GITHUB, href } from "../lib/data";
+interface Props { title: string; description: string; card?: string; noindex?: boolean }
+const { title, description, card = "home", noindex = false } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const image = new URL(href(`og/${card}.png`), Astro.site);
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="FTBench" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    {!noindex && <meta property="og:url" content={canonical} />}
+    <meta property="og:image" content={image} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#141311" />
+    <link rel="icon" href={href("favicon.svg")} type="image/svg+xml" />
+    <link rel="sitemap" href={href("sitemap-index.xml")} />
+    <link rel="preload" href={fraunces} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={atkinson} as="font" type="font/woff2" crossorigin />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="top"><SiteHeader /></header>
+    <main id="main" tabindex="-1"><slot /></main>
+    <footer>
+      <div class="wrap">
+        <p><strong>FTBench</strong> · BSD-3-Clause · built by <a href="https://unidroid.ai">Unidroid</a></p>
+        <nav aria-label="Footer">
+          <a href={GITHUB}>GitHub</a><a href={href("docs/")}>Docs</a><a href={href("submit/")}>Submit a result</a>
+          <a href={href("docs/project/changelog/")}>Changelog</a><a href={href("cite/")}>Cite</a>
+        </nav>
+      </div>
+    </footer>
+    <div id="live" class="sr" aria-live="polite"></div>
+    <script>
+      document.addEventListener("click", async (event) => {
+        const button = (event.target as Element).closest<HTMLButtonElement>("button.copy");
+        if (!button) return;
+        const text = button.dataset.copy ?? "";
+        let copied = true;
+        try { await navigator.clipboard.writeText(text); } catch { copied = false; }
+        button.textContent = copied ? "Copied" : "Copy failed";
+        document.getElementById("live")!.textContent = copied ? "Copied to the clipboard" : "Could not copy";
+        setTimeout(() => (button.textContent = "Copy"), 1600);
+      });
+    </script>
+  </body>
+</html>
+<style>
+  .top { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--bg-1) 88%, transparent); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+  .top > :global(.site-nav) { max-width: 1248px; margin: 0 auto; padding: 0 24px; min-height: 64px; }
+  main:focus { outline: none; }
+  footer { margin-top: 120px; border-top: 1px solid var(--line); padding: 32px 0 48px; font-size: 15px; color: var(--text-3); }
+  footer .wrap { display: flex; justify-content: space-between; align-items: center; gap: 12px 24px; flex-wrap: wrap; }
+  footer strong { color: var(--text-1); }
+  footer nav { display: flex; gap: 8px 20px; flex-wrap: wrap; }
+  footer a { display: inline-block; padding: 4px 0; }
+  @media (max-width: 760px) {
+    .top > :global(.site-nav) { flex-wrap: wrap; padding-block: 12px 0; }
+    .top :global(.site-nav .gh) { margin-left: auto; }
+    .top :global(.site-nav nav) { order: 3; flex-basis: 100%; overflow-x: auto; margin: 0 -10px; gap: 0; justify-content: space-between; }
+    .top :global(.site-nav nav a) { padding: 8px 8px 10px; }
+  }
+</style>

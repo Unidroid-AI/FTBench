@@ -1,0 +1,31 @@
+---
+/** A task's start layout seen from above. The robot is at the bottom; its left is the reader's left. Units: cm. */
+import { type Table, type Task, words } from "../lib/data";
+interface Props { task: Task; table: Table; labels?: boolean }
+const { task, table, labels = false } = Astro.props;
+const [cx, cy] = table.center;
+const [depth, width] = table.size;
+const px = (y: number) => +((cy - y + width / 2) * 100).toFixed(1);
+const py = (x: number) => +((cx + depth / 2 - x) * 100).toFixed(1);
+// Goal labels sit above the shape and object labels below it, so an object in a bin does not hide the bin's name.
+const labelY = (s: { role: string; top: number; bottom: number }) => (s.role === "goal" ? Math.max(1, s.top - 1) : s.bottom + 3.4);
+const W = width * 100, H = depth * 100;
+const shapes = task.layout.map((s) => {
+  if (s.circle) {
+    const [x, y, r] = s.circle;
+    return { ...s, at: [px(y), py(x)], r: +(r * 100).toFixed(1), points: "", top: py(x) - r * 100, bottom: py(x) + r * 100 };
+  }
+  const points = (s.polygon ?? []).map(([x, y]) => [px(y), py(x)]);
+  const mean = (i: number) => points.reduce((sum, p) => sum + p[i], 0) / points.length;
+  return { ...s, at: [mean(0), mean(1)], r: 0, points: points.map((p) => p.join(",")).join(" "), top: Math.min(...points.map((p) => p[1])), bottom: Math.max(...points.map((p) => p[1])) };
+});
+---
+<svg class="diagram" viewBox={`-4 -4 ${W + 8} ${H + 14}`} aria-hidden="true">
+  <rect class="table" width={W} height={H} rx="1.5" />
+  <path class="grid" d={`M${W / 2} 0V${H}M0 ${H / 2}H${W}`} />
+  <path class="robot" d={`M${W / 2 - 7} ${H + 9}v-3a7 7 0 0 1 14 0v3z`} />
+  {shapes.map((s) => s.points
+    ? <polygon class:list={["shape", s.role]} points={s.points} />
+    : <circle class:list={["shape", s.role]} cx={s.at[0]} cy={s.at[1]} r={s.r} />)}
+  {labels && shapes.filter((s) => s.role !== "other").map((s) => <text x={s.at[0]} y={labelY(s)}>{words(s.name)}</text>)}
+</svg>

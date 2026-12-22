@@ -97,7 +97,7 @@ Downloads resume after an interruption, and a file whose sha256 does not match i
 | `--isolation` | Policy container | Leaderboard |
 |---|---|---|
 | `isolated` (default) | no network, read-only root, no capabilities, memory and process caps | eligible |
-| `trusted` | host network (for a remote policy server), otherwise the same | not eligible; recorded in the result |
+| `trusted` | host network (for a remote policy server) and a writable root; still no capabilities and the same caps | not eligible; recorded in the result |
 
 ## Known limits
 
