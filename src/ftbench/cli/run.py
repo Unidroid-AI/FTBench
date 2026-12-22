@@ -16,12 +16,14 @@ import typer
 from rich.console import Group
 from rich.live import Live
 from rich.progress import BarColumn, MofNCompleteColumn, Progress, TextColumn, TimeElapsedColumn
-from rich.table import Table
 from rich.text import Text
 
 from ftbench.cli._console import console, err_console, print_json
+from ftbench.cli.report import write_run_html
 from ftbench.core import paths
 from ftbench.core.errors import UsageError
+from ftbench.report import text
+from ftbench.report.run import load_run, summarize
 from ftbench.runner.base import RunEvent, RunOutcome, RunSpec
 from ftbench.runner.commands import SANDBOX_OWN_ENV, Limits
 from ftbench.runner.docker import DockerRunner
@@ -82,9 +84,8 @@ class LiveView:
         self.live.update(self._render())
 
 
-def _summary(outcome: RunOutcome) -> None:
-    result = outcome.result
-    if result is None:
+def _summary(outcome: RunOutcome, *, write_report: bool) -> None:
+    if outcome.result is None:
         console.print(
             f"\n[red]✗ {outcome.status.replace('_', ' ')}:[/red] {outcome.reason}", highlight=False, soft_wrap=True
         )
@@ -92,30 +93,11 @@ def _summary(outcome: RunOutcome) -> None:
             console.print(f"[dim]fix:[/dim] {outcome.hint}", highlight=False, soft_wrap=True)
         console.print(f"[dim]run folder:[/dim] {outcome.run_dir}", soft_wrap=True)
         return
-    m = result.metrics
-    low, high = m.success_ci95
+    summary = summarize(load_run(outcome.run_dir))
     console.print()
-    console.print(f"[bold]Score {result.score:.3f}[/bold]  [dim]{result.suite.id}:{result.suite.tier}[/dim]")
-    table = Table(box=None, show_header=False, pad_edge=False)
-    table.add_column(style="dim")
-    table.add_column()
-    table.add_row("success", f"{m.successes}/{m.episodes} ({m.success_rate:.1%}, 95% CI {low:.1%} to {high:.1%})")
-    table.add_row("policy", f"{result.policy.name}  {result.policy.digest[:12]}")
-    table.add_row("time", f"{result.provenance.elapsed_s / 60:.1f} min on {result.provenance.gpu}")
-    console.print(table)
-    if result.axes:
-        axes = Table("axis", "level", "episodes", "success", "95% CI", box=None)
-        for axis, levels in result.axes["by_axis"].items():
-            for level, stats in levels.items():
-                axes.add_row(
-                    axis, level, str(stats["episodes"]), f"{stats['success_rate']:.0%}",
-                    f"{stats['ci_low']:.0%} to {stats['ci_high']:.0%}",
-                )  # fmt: skip
-                axis = ""
-        console.print()
-        console.print(axes)
-    if result.notes:
-        console.print("\n[yellow]Not leaderboard-eligible:[/yellow] " + "; ".join(result.notes), highlight=False)
+    console.print(text.run_renderable(summary))
+    if write_report:
+        console.print(f"\n[dim]report:[/dim] {write_run_html(outcome.run_dir)}", soft_wrap=True, highlight=False)
     console.print(f"\n[dim]run folder:[/dim] {outcome.run_dir}", soft_wrap=True)
 
 
@@ -138,6 +120,7 @@ def run_command(
         metavar="KEY=VALUE",
         help="Extra variable for the sandbox, e.g. glibc MALLOC_* tuning (repeatable; not leaderboard-eligible).",
     ),
+    report: bool = typer.Option(False, "--report", help="Also write report.html into the run folder."),
     verbose: bool = typer.Option(False, "--verbose", "-v", help="Show the simulator's output."),
     as_json: bool = typer.Option(False, "--json", help="Print the result (or failure) as JSON."),
 ) -> None:
@@ -175,5 +158,5 @@ def run_command(
             data.update(reason=outcome.reason, hint=outcome.hint)
         print_json(data)
     else:
-        _summary(outcome)
+        _summary(outcome, write_report=report)
     raise typer.Exit(int(outcome.exit_code))

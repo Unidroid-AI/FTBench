@@ -15,8 +15,8 @@ Isolated, reproducible Isaac Lab evaluation with confidence intervals and per-sk
 
 </div>
 
-> **Status: pre-alpha.** `doctor`, `login`, `suites`, `pull` and `run` work today. Reports, comparisons and
-> leaderboard submission are next; the quick start below describes the planned 0.1 release.
+> **Status: pre-alpha.** `doctor`, `login`, `suites`, `pull`, `run`, `report` and `compare` work today.
+> Policy presets and leaderboard submission are next; the quick start below describes the planned 0.1 release.
 
 ## What it does
 
@@ -63,6 +63,22 @@ interval, per-axis breakdown, provenance), the raw isaac-eval outputs, `outcome.
 The policy container has no network, a read-only root and no capabilities; `--isolation trusted` lifts that for
 policies that call a remote server, and marks the result as not leaderboard-eligible.
 
+Read a run, or compare two runs of the same suite tier:
+
+```bash
+ftbench report ftbench-runs/<run>                  # terminal summary + report.html in the run folder
+ftbench report ftbench-runs/<run> --format md      # or json; --out to write a file, --open to view the HTML
+ftbench compare ftbench-runs/<baseline> ftbench-runs/<new>   # B - A, paired episode by episode
+ftbench compare <baseline> <new> --format html
+ftbench run ... --report                           # write report.html when the run finishes
+```
+
+The score's 95% interval is a percentile bootstrap over tasks (the score is the mean of per-task scores);
+success rates use Wilson intervals. `compare` refuses runs that did not play the same episodes, pairs every
+episode by its id and seed, and reports the score difference with a paired-bootstrap interval, an exact McNemar
+test on the episodes only one run solved, and how many episodes played out identically. HTML reports are one
+self-contained file (no scripts, fonts or images fetched) that opens offline and prints in a light palette.
+
 Exit codes: 0 success, 1 usage, 2 setup (machine or downloads), 3 policy, 4 evaluation.
 
 ## Built on
@@ -83,6 +99,7 @@ uv run ruff check . && uv run ruff format --check .
 uv run mypy
 uv run pytest -m unit
 uv run pytest -m integration   # real containers with a fake simulator; needs Docker, no GPU
+PYTHONPATH=src python scripts/reference_stats.py   # statistics vs numpy and scipy (needs both)
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) and [DESIGN.md](DESIGN.md).
