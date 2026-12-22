@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+message: "If you use FTBench, please cite it as below."
+title: "FTBench: isolated, reproducible benchmarking of robot policies in Isaac Lab"
+type: software
+authors:
+  - name: Unidroid
+license: BSD-3-Clause
+repository-code: "https://github.com/Unidroid-AI/FTBench"
+url: "https://unidroid-ai.github.io/FTBench/"
+version: 0.1.0.dev0
+keywords:
+  - robotics
+  - benchmark
+  - isaac lab
+  - vision-language-action

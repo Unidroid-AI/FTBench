@@ -1,0 +1,124 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "ftbench"
+dynamic = ["version"]
+description = "Benchmark any robot policy in isolated, reproducible Isaac Lab simulation."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "BSD-3-Clause"
+license-files = ["LICENSE"]
+authors = [{ name = "Unidroid" }]
+keywords = ["robotics", "benchmark", "isaac-lab", "vla", "evaluation", "manipulation"]
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Science/Research",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Typing :: Typed",
+]
+dependencies = [
+    "pydantic>=2.7,<3",
+    "pyyaml>=6",
+    "rich>=13",
+    "typer>=0.12",
+]
+
+[project.optional-dependencies]
+dev = [
+    "mypy>=1.11",
+    "pre-commit>=3.7",
+    "pytest>=8",
+    "pytest-cov>=5",
+    "ruff>=0.6",
+    "towncrier>=24",
+    "types-PyYAML>=6",
+]
+
+[project.scripts]
+ftbench = "ftbench.cli.app:main"
+
+[project.urls]
+Homepage = "https://unidroid-ai.github.io/FTBench/"
+Documentation = "https://unidroid-ai.github.io/FTBench/docs/"
+Source = "https://github.com/Unidroid-AI/FTBench"
+Issues = "https://github.com/Unidroid-AI/FTBench/issues"
+
+[tool.hatch.version]
+path = "src/ftbench/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ftbench"]
+
+# ---------------------------------------------------------------- lint, types, tests
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "UP", "SIM", "RUF", "PT", "N", "C4", "PTH", "RET", "TID"]
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+[tool.mypy]
+strict = true
+python_version = "3.11"
+files = ["src"]
+plugins = ["pydantic.mypy"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--strict-markers", "-ra"]
+markers = [
+    "unit: fast tests with no Docker, GPU or network",
+    "integration: needs Docker (no GPU, no Isaac)",
+    "gpu: needs an RTX GPU, the sandbox image and a bundle",
+]
+
+[tool.coverage.run]
+source = ["ftbench"]
+omit = ["*/ftbench/cli/*", "*/ftbench/__main__.py"]
+
+[tool.coverage.report]
+fail_under = 85
+show_missing = true
+
+# ---------------------------------------------------------------- changelog
+
+[tool.towncrier]
+package = "ftbench"
+package_dir = "src"
+directory = "changelog.d"
+filename = "CHANGELOG.md"
+title_format = "## {version} ({project_date})"
+issue_format = "[#{issue}](https://github.com/Unidroid-AI/FTBench/issues/{issue})"
+
+[[tool.towncrier.type]]
+directory = "added"
+name = "Added"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "changed"
+name = "Changed"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "fixed"
+name = "Fixed"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "removed"
+name = "Removed"
+showcontent = true
