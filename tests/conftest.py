@@ -27,6 +27,7 @@ def _isolated_homes(tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytes
     monkeypatch.setenv("UNIDROID_CACHE_DIR", str(root / "bench-cache"))
     monkeypatch.setenv("UNIDROID_API_URL", "http://127.0.0.1:9")  # unroutable: a stray request fails fast
     monkeypatch.delenv("UNIDROID_API_KEY", raising=False)
+    monkeypatch.setattr("ftbench.runner.sim_cache.MIN_FREE", 0)  # whatever the test machine has left
 
 
 @pytest.fixture

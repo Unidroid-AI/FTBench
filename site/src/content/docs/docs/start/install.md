@@ -10,7 +10,7 @@ description: Requirements, installation and the first downloads.
 | System | Linux with Docker Engine and the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html) |
 | GPU | An NVIDIA RTX GPU **with RT cores**, 24 GB or more. The simulator and your policy share it |
 | Memory | 32 GB or more. The default container caps are 32 GB for the simulator and 16 GB for the policy |
-| Disk | About 60 GB for the simulator image and 3 GB for the benchmark bundle |
+| Disk | About 60 GB for the simulator image, 3 GB for the benchmark bundle and 4 GB for the simulator's cache |
 | Python | 3.11 or newer |
 
 Data-centre GPUs without RT cores (A100, H100, H200, V100 and similar) cannot render the cameras.

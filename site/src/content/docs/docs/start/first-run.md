@@ -34,8 +34,10 @@ ftbench run tabletop-v1:smoke --policy ./my_policy \
   --brain-image ftbench/brain-python:slim --report
 ```
 
-The `smoke` tier plays every task once, with episodes cut to 48 steps. On our RTX A6000 it took 18 minutes, most of
-it building scenes. The run ends with a summary and a folder under `./ftbench-runs/`.
+The `smoke` tier plays every task once, with episodes cut to 48 steps. On our RTX A6000 it took 18 minutes the first
+time, most of it building scenes, and 7 minutes after that, because FTBench keeps
+[the simulator's cache](/FTBench/docs/reference/files/#the-simulators-cache). The run ends with a summary and a folder
+under `./ftbench-runs/`.
 
 :::note
 A smoke score is only a check that things work. Few tasks can be finished in 48 steps, so do not compare it with a

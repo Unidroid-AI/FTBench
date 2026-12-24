@@ -7,6 +7,8 @@
 
 from __future__ import annotations
 
+import dataclasses
+
 import pytest
 
 from ftbench.runner import commands
@@ -83,6 +85,29 @@ def test_sandbox_extra_env_follows_ftbench_own() -> None:
     start = argv.index("GIT_CONFIG_VALUE_0=*") + 1
     assert argv[start : start + 4] == ["-e", "MALLOC_TRIM_THRESHOLD_=1", "-e", "MALLOC_MMAP_THRESHOLD_=2"]
     assert argv[start + 4] == "-v"
+
+
+def test_sim_cache_reaches_the_sandbox_and_never_the_policy() -> None:
+    mounts = dataclasses.replace(M, sim_cache="/sim")
+    argv = commands.sandbox_cmd(
+        "s1", "sbx", mounts, benchmark_id="b", socket_dir="/run/brain", gpus="all", eval_timeout_s=1, limits=L
+    )
+    assert argv[argv.index("/o:/out") + 1 :] == [
+        "-v", "/sim/kit:/isaac-sim/kit/cache", "-v", "/sim/ov:/root/.cache/ov",
+        "-v", "/sim/nvidia:/root/.cache/nvidia", "-v", "/sim/warp:/root/.cache/warp", "-v", "/sim/nv:/root/.nv",
+        "sbx",
+    ]  # fmt: skip
+    brain = commands.brain_cmd(
+        "b1", "img", mounts, socket_dir="/run/brain", gpus="all", replicas=1, limits=L, isolation="trusted"
+    )
+    assert not any("/sim" in part for part in [*brain, *commands.check_cmd("img", mounts, L)])
+
+
+def test_open_cmd_changes_modes_not_owners() -> None:
+    assert commands.open_cmd("sbx", "/sim") == [
+        "docker", "run", "--rm", "--network", "none", "--entrypoint", "chmod",
+        "-v", "/sim:/fix", "sbx", "-R", "a+rwX", "/fix",
+    ]  # fmt: skip
 
 
 def test_chown_gives_every_path_back() -> None:

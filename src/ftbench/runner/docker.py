@@ -13,11 +13,13 @@ The sequence and the failure rules follow the Unidroid validator (unidroid-subne
 4. run the sandbox, which runs isaac-eval against the brain;
 5. classify: a result file is a score. Otherwise the sandbox's own status (gpu, install, config) is a setup
    problem, a brain that died is the policy's, and anything else is the evaluation's;
-6. always: keep the logs, remove the containers, give the run folder back to the user.
+6. always: keep the logs, remove the containers, give the run folder back to the user, and keep the simulator's
+   caches for the next run (:mod:`ftbench.runner.sim_cache`) unless this one broke off.
 """
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import os
 import re
@@ -40,7 +42,7 @@ from ftbench.core.models import Metrics, Provenance, Result, ResultPolicy, Resul
 from ftbench.policy.submission import read_policy
 from ftbench.pull import bundle_source
 from ftbench.results.load import load_output, wilson
-from ftbench.runner import commands
+from ftbench.runner import commands, sim_cache
 from ftbench.runner.base import EventSink, Prepared, RunEvent, RunOutcome, RunSpec
 from ftbench.runner.docker_cli import Docker
 from ftbench.runner.pins import Images, RepoCache
@@ -56,6 +58,12 @@ SETUP_STAGES = {
     "config": "isaac-eval rejected the eval config or the bundle before any episode ran",
 }
 _DOCKER_FAILED = (125, 126, 127)
+_CACHE_STAGES: dict[sim_cache.State, str] = {
+    "cold": "Simulator cache: empty, so the first scene takes minutes longer; later runs reuse it",
+    "warm": "Simulator cache: reused from an earlier run",
+    "busy": "Simulator cache: another run is using it, so this run goes without",
+    "unavailable": "Simulator cache: its folder cannot be used or its disk is nearly full, so this run goes without",
+}
 _SAFE_NAME = re.compile(r"[^a-z0-9._-]+")
 
 
@@ -207,7 +215,7 @@ class DockerRunner:
             )
 
     @staticmethod
-    def _write_run_yaml(p: Prepared) -> None:
+    def _write_run_yaml(p: Prepared, cache: sim_cache.SimCache | None = None) -> None:
         spec = p.spec
         data = {
             "ftbench": __version__,
@@ -227,6 +235,8 @@ class DockerRunner:
             "limits": vars(spec.limits),
             "sandbox_env": dict(spec.sandbox_env),
         }
+        if cache is not None:
+            data["sim_cache"] = {"state": cache.state, "path": str(cache.path) if cache.path else None}
         (p.run_dir / "run.yaml").write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
 
     # ------------------------------------------------------------ run
@@ -259,17 +269,35 @@ class DockerRunner:
             task=str(p.task),
         )
         brain_name, sandbox_name = f"ftbench-brain-{p.run_id}", f"ftbench-sandbox-{p.run_id}"
+        cache = self._acquire_sim_cache(p)
+        self._write_run_yaml(p, cache)
+        if cache.state in _CACHE_STAGES:
+            on_event(RunEvent("stage", _CACHE_STAGES[cache.state]))
+        keep_cache = False  # stays so when the user interrupts the run
         try:
-            outcome = self._evaluate(p, mounts, brain_name, sandbox_name, sockets, out, logs, on_event)
+            outcome = self._evaluate(p, mounts, brain_name, sandbox_name, sockets, out, logs, on_event, cache)
+            keep_cache = _cache_is_good(outcome, cache, out)
         except FTBenchError as exc:
             outcome = RunOutcome(_status_of(exc), p.run_dir, reason=exc.message, hint=exc.hint)
+            keep_cache = _cache_is_good(outcome, cache, out)
         finally:
             self._finish(p, brain_name, sandbox_name, logs, [str(out), str(sockets), str(brain_cache)])
+            cache.release(self._open_tree(p), keep=keep_cache)
             shutil.rmtree(sockets, ignore_errors=True)
         if outcome.status == "scored":
             outcome = self._score(p, out, started_at, self._clock() - started)
         self._write_outcome(outcome)
         return outcome
+
+    def _open_tree(self, p: Prepared) -> sim_cache.OpenTree:
+        image = p.spec.suite.sandbox.image
+        return lambda path: self.docker.run(commands.open_cmd(image, str(path)), timeout=600).ok
+
+    def _acquire_sim_cache(self, p: Prepared) -> sim_cache.SimCache:
+        if not p.spec.sim_cache:
+            return sim_cache.SimCache("off")
+        key = sim_cache.cache_key(p.sandbox_image_id, p.bundle)
+        return sim_cache.acquire(paths.sim_cache(), key, self._open_tree(p))
 
     def _evaluate(
         self,
@@ -281,6 +309,7 @@ class DockerRunner:
         out: Path,
         logs: Path,
         on_event: EventSink,
+        cache: sim_cache.SimCache,
     ) -> RunOutcome:
         spec, suite = p.spec, p.spec.suite
         brain_cfg = suite.eval_config.brain
@@ -316,6 +345,8 @@ class DockerRunner:
         on_event(RunEvent("stage", "Running the evaluation"))
         progress = SandboxProgress(p.bundle.info.task_count)
         timeout = spec.tier.timeout_s + self._grace_s
+        mounts = dataclasses.replace(mounts, sim_cache=str(cache.path) if cache.path else None)
+        cache.start()
         with (logs / "sandbox.log").open("w", encoding="utf-8") as log:
 
             def on_line(line: str) -> None:
@@ -381,12 +412,7 @@ class DockerRunner:
     def _no_result(
         self, p: Prepared, brain_name: str, out: Path, logs: Path, timed_out: bool, timeout: float
     ) -> RunOutcome:
-        status: dict[str, Any] = {}
-        try:
-            loaded = json.loads((out / STATUS_FILE).read_text(encoding="utf-8"))
-            status = loaded if isinstance(loaded, dict) else {}
-        except (OSError, ValueError):
-            pass
+        status = _sandbox_status(out)
         stage = str(status.get("stage", ""))
         if stage in SETUP_STAGES:
             return RunOutcome(
@@ -526,6 +552,23 @@ def _status_of(exc: FTBenchError) -> Any:
     if isinstance(exc, PolicyError):
         return "policy_failed"
     return "evaluation_failed"
+
+
+def _sandbox_status(out: Path) -> dict[str, Any]:
+    """What the sandbox entrypoint wrote as it ended; empty when it was killed first."""
+    try:
+        loaded = json.loads((out / STATUS_FILE).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return loaded if isinstance(loaded, dict) else {}
+
+
+def _cache_is_good(outcome: RunOutcome, cache: sim_cache.SimCache, out: Path) -> bool:
+    """Whether the simulator ended on its own, so that nothing it wrote to its caches is cut off."""
+    if outcome.status == "setup_failed":  # Isaac Sim never ran: a filled cache is still good, an empty one still empty
+        return cache.state == "warm"
+    ended = _sandbox_status(out)
+    return outcome.status != "evaluation_failed" and bool(ended) and ended.get("exit_code") != SANDBOX_TIMEOUT_EXIT
 
 
 def _is_socket(path: Path) -> bool:

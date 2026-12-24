@@ -5,7 +5,7 @@
 
 """Where FTBench keeps things.
 
-* ``~/.ftbench`` (``FTBENCH_HOME``): caches of pinned repositories.
+* ``~/.ftbench`` (``FTBENCH_HOME``): pinned repositories, policy presets, and the policies' and simulator's caches.
 * ``./ftbench-runs`` (``FTBENCH_RUNS``): one folder per run.
 * Bundles share udcli's cache (``~/.unidroid/bench-cache``, ``UNIDROID_CACHE_DIR``), so nothing downloads twice.
 """
@@ -22,6 +22,10 @@ def home() -> Path:
 
 def repo_cache() -> Path:
     return home() / "cache" / "repos"
+
+
+def sim_cache() -> Path:
+    return home() / "cache" / "sim"
 
 
 def runs_dir() -> Path:

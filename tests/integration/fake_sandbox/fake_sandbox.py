@@ -21,6 +21,7 @@ from brain_comm.client import BrainClient
 from brain_comm.yaml_min import load_yaml
 
 OUT = Path("/out")
+CACHE = Path("/isaac-sim/kit/cache")
 
 
 def status(stage: str, code: int, exit_code: int) -> None:
@@ -43,6 +44,13 @@ def main() -> None:
         if not Path(path).exists():
             stop("install", 4, f"{path} is not mounted")
     mode = fake["mode"]
+    cached = CACHE / "shape"
+    print(f"[sandbox] cache: {'warm' if cached.exists() else 'cold'}", flush=True)
+    if CACHE.is_dir():
+        (CACHE / "sub").mkdir(mode=0o700, exist_ok=True)  # Isaac Sim's own files are not open to other users either
+        for path in (cached, CACHE / "sub" / "shader"):
+            path.write_text((path.read_text() if path.exists() else "") + "x")
+            path.chmod(0o600)
     if mode == "install":
         stop("install", 4, "installing the pinned task package failed")
     if mode == "hang":

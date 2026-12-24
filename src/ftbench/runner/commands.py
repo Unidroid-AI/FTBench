@@ -11,7 +11,7 @@ runs here runs the same way in a Unidroid challenge:
 * the **brain** (your policy) runs with no network, a read-only root, all capabilities dropped and memory and
   process caps. It sees only the policy folder (read-only), a cache and the socket directory;
 * the **sandbox** (Isaac Sim + isaac-eval) gets the pinned bundle, evaluator and task read-only, the eval config,
-  an output folder and the socket directory.
+  an output folder and the socket directory. It may also get a folder that keeps Isaac Sim's caches between runs.
 """
 
 from __future__ import annotations
@@ -46,6 +46,18 @@ class Mounts:
     bundle: str
     evaluator: str
     task: str
+    sim_cache: str | None = None
+    """Holds one folder per entry of :data:`SIM_CACHE_DIRS`. Only the sandbox gets it."""
+
+
+SIM_CACHE_DIRS = {
+    "kit": "/isaac-sim/kit/cache",  # cooked collision shapes and textures, RTX shaders
+    "ov": "/root/.cache/ov",
+    "nvidia": "/root/.cache/nvidia",  # GL and Vulkan pipelines
+    "warp": "/root/.cache/warp",  # compiled Warp kernels
+    "nv": "/root/.nv",  # CUDA kernels
+}
+"""Folder in ``Mounts.sim_cache`` -> where Isaac Sim keeps that cache in the sandbox image."""
 
 
 def _gpu_flags(gpus: str) -> list[str]:
@@ -122,6 +134,8 @@ def sandbox_cmd(
     ``env`` adds variables (``ftbench run --sandbox-env``) after FTBench's own.
     """
     extra = [part for key, value in (env or {}).items() for part in ("-e", f"{key}={value}")]
+    caches = SIM_CACHE_DIRS.items() if mounts.sim_cache else ()
+    cache_mounts = [part for name, target in caches for part in ("-v", f"{mounts.sim_cache}/{name}:{target}")]
     return [
         "docker", "run", "--rm", "--name", name, "--network", network,
         *_gpu_flags(gpus),
@@ -139,6 +153,7 @@ def sandbox_cmd(
         "-v", f"{mounts.task}:/src/task:ro", "-v", f"{mounts.evaluator}:/src/eval:ro",
         "-v", f"{mounts.bundle}:/benchmark/{benchmark_id}:ro",
         "-v", f"{mounts.config}:/config:ro", "-v", f"{mounts.out}:/out",
+        *cache_mounts,
         image,
     ]  # fmt: skip
 
@@ -156,6 +171,17 @@ def chown_cmd(image: str, paths: list[str], uid: int, gid: int) -> list[str]:
     return [
         "docker", "run", "--rm", "--network", "none", "--entrypoint", "chown",
         *mounts, image, "-R", f"{uid}:{gid}", *(f"/fix/{i}" for i in range(len(paths))),
+    ]  # fmt: skip
+
+
+def open_cmd(image: str, path: str) -> list[str]:
+    """Make files the sandbox wrote as root writable for everyone, for a folder later runs and the user share.
+
+    Not :func:`chown_cmd`: the next sandbox is root without capabilities, so it could not write to the user's files.
+    """
+    return [
+        "docker", "run", "--rm", "--network", "none", "--entrypoint", "chmod",
+        "-v", f"{path}:/fix", image, "-R", "a+rwX", "/fix",
     ]  # fmt: skip
 
 
