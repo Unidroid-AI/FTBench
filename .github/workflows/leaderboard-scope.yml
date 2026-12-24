@@ -1,0 +1,38 @@
+name: leaderboard-scope
+
+# A pull request that touches a leaderboard entry must not change anything else, so that code cannot hide beside it.
+#
+# pull_request_target runs this file from main, not from the pull request, so a submitter cannot edit the check. That is
+# only safe because the job never checks out or runs the pull request's files: it reads their names from the API. Keep
+# it that way.
+on:
+  pull_request_target:
+
+permissions:
+  pull-requests: read
+
+jobs:
+  leaderboard-scope:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Leaderboard entries come alone
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          CHANGED: ${{ github.event.pull_request.changed_files }}
+        run: |
+          gh api --paginate "repos/$REPO/pulls/$NUMBER/files?per_page=100" > files.json
+          jq -rs --argjson changed "$CHANGED" '
+            def is_entry: test("\\Aleaderboard/[^/\\n]+/[^/\\n]+\\.json\\z");
+            add // [] | length as $listed
+            | map(.filename, (.previous_filename // empty)) as $names
+            | ($names | map(select(is_entry))) as $entries
+            | ($names | map(select(is_entry | not))) as $others
+            | if $listed != $changed then "GitHub listed \($listed) of \($changed) changed files; split the pull request."
+              elif ($entries | length) == 0 or ($others | length) == 0 then "ok"
+              else "A leaderboard entry must be the only change. Move these files to another pull request:",
+                ($others[] | "  - \(@json)") end
+          ' files.json > verdict.txt
+          cat verdict.txt
+          test "$(cat verdict.txt)" = ok

@@ -16,7 +16,7 @@ const [tier] = boardTier(suite)!;
     <CodeBlock lines={[`ftbench submit ftbench-runs/<run> \\\n  --name "My policy" --organization "My lab" \\\n  --code https://github.com/you/my-policy`]} />
     <p>The command checks the run first and says what is wrong if it cannot be listed. The file holds your result, the pins, the GPU model, and a score per task.</p>
     <h2>3. Open a pull request</h2>
-    <p>Add only that file. An automated check recomputes the score, intervals and axes from the per-task counts, compares every pin with the suite, and refuses missing tasks or a policy that is already listed. After the merge your policy appears as <strong>self-reported</strong>.</p>
+    <p>Add only that file: a pull request with an entry and any other change is refused. Another automated check recomputes the score, intervals and axes from the per-task counts, compares every pin with the suite, and refuses missing tasks or a policy that is already listed. After the merge your policy appears as <strong>self-reported</strong>.</p>
     <h2>4. Get it verified</h2>
     <p>A maintainer re-runs your image and policy folder. If the score is within {data.verify_tolerance} of yours, the entry is marked <strong>verified</strong>. For that, link a policy folder that a maintainer can download, weights included.</p>
     <p class="note">Policies that call a remote server need <code>--isolation trusted</code> and cannot be listed: nobody can check what answered.</p>
