@@ -10,9 +10,16 @@ from __future__ import annotations
 import json
 
 import typer
-from rich.console import Console
 
 from ftbench import RESULT_SCHEMA, SUITE_SCHEMA, __version__
+from ftbench.cli import policy, suites
+from ftbench.cli._console import console, err_console
+from ftbench.cli.doctor import doctor
+from ftbench.cli.login import login
+from ftbench.cli.pull import pull_command
+from ftbench.cli.report import compare_command, report_command
+from ftbench.cli.run import run_command
+from ftbench.cli.submit import submit_command
 from ftbench.core.errors import FTBenchError
 
 app = typer.Typer(
@@ -22,14 +29,15 @@ app = typer.Typer(
     add_completion=False,
     pretty_exceptions_enable=False,
 )
-console = Console()
-err_console = Console(stderr=True)
-
-
-@app.callback()
-def _root() -> None:
-    """Benchmark any robot policy in isolated, reproducible Isaac Lab simulation."""
-    # A callback keeps `ftbench <command>` a command group while there is only one command.
+app.command()(doctor)
+app.command()(login)
+app.add_typer(suites.app, name="suites")
+app.add_typer(policy.app, name="policy")
+app.command("pull")(pull_command)
+app.command("run")(run_command)
+app.command("report")(report_command)
+app.command("compare")(compare_command)
+app.command("submit")(submit_command)
 
 
 @app.command()
@@ -48,9 +56,9 @@ def main() -> None:
     try:
         app()
     except FTBenchError as exc:
-        err_console.print(f"[bold red]error:[/bold red] {exc.message}")
+        err_console.print(f"[bold red]error:[/bold red] {exc.message}", soft_wrap=True)
         if exc.hint:
-            err_console.print(f"[dim]fix:[/dim] {exc.hint}")
+            err_console.print(f"[dim]fix:[/dim] {exc.hint}", soft_wrap=True)
         raise SystemExit(int(exc.exit_code)) from None
 
 

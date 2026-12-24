@@ -1,0 +1,52 @@
+{
+  "schema": "ftbench.result/1",
+  "suite": {
+    "id": "tabletop-v1",
+    "tier": "smoke",
+    "suite_sha256": "f6ee1073008b39db4af5d6455b3c1ad65fc500b58d5c4003be0dd9e9ce6d8780",
+    "bundle_id": "franka-tabletop-v2",
+    "bundle_sha256": "dfa96c96a89dc3310b1b832708fd882da364284470ba375fe64d40932afa1ff9",
+    "bundle_verified": true,
+    "episodes_version": "franka-tabletop-v2",
+    "num_episodes": 1,
+    "max_episode_steps": 48
+  },
+  "policy": {
+    "name": "hold",
+    "digest": "4312d17c6ccd33325de32a7299733e5880db359c765e9cfe72b4cec65df0c821",
+    "agent_yaml_sha256": "8bfb48adec312dce12d80af319387ece0460e496a469b135f0b515dfabed815f",
+    "image": "ftbench/brain-minimal:dev",
+    "image_id": "sha256:4ed0a028ddd7db2712a568dc7be2acfc8501c8412feef23fc39be8fc070f7477"
+  },
+  "score": 0.028194444444444442,
+  "metrics": {
+    "episodes": 60,
+    "successes": 0,
+    "success_rate": 0.0,
+    "success_ci95": [
+      0.0,
+      0.06017185214208986
+    ]
+  },
+  "axes": null,
+  "leaderboard_eligible": false,
+  "notes": [
+    "tier smoke is not a leaderboard tier",
+    "the brain image is not pinned by digest, so others cannot pull the same image"
+  ],
+  "provenance": {
+    "ftbench": "0.1.0.dev0",
+    "runner": "docker",
+    "isolation": "isolated",
+    "sandbox_image": "ghcr.io/unidroid-ai/sandbox-isaaclab@sha256:f45cb937f52a14696bbbcdfc8a58a08623522fc5b66f7ab9d98891beb7de161d",
+    "sandbox_image_id": "sha256:f45cb937f52a14696bbbcdfc8a58a08623522fc5b66f7ab9d98891beb7de161d",
+    "eval_commit": "570880ac939dbe23d51189abc72fab31748eca4a",
+    "task_commit": "4915229a64093947448ba50a274cd1e7ef149656",
+    "brain_comm_protocol": "1.0",
+    "gpu": "NVIDIA RTX A6000",
+    "driver": "595.99.02",
+    "started_at": "2026-12-22T09:33:50Z",
+    "finished_at": "2026-12-22T10:03:55Z",
+    "elapsed_s": 1805.0
+  }
+}

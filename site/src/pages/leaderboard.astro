@@ -1,0 +1,27 @@
+---
+import Base from "../layouts/Base.astro";
+import Badge from "../components/Badge.astro";
+import Board from "../components/Board.astro";
+import EmptyBoard from "../components/EmptyBoard.astro";
+import { boardTier, data, href } from "../lib/data";
+const suites = [...data.suites].reverse();
+---
+<Base title="Leaderboard | FTBench" card="leaderboard" description="Robot policies ranked on FTBench suites, with 95% intervals, per-axis success and the provenance of every run.">
+  <div class="wrap">
+    <div class="page-head">
+      <h1>Leaderboard</h1>
+      <p class="lede">Policies ranked by score on a full, pinned suite. Two policies whose intervals overlap may not really differ. <a href={href("methodology/")}>How scores are computed</a>.</p>
+    </div>
+    {suites.map((suite) => {
+      const rows = data.leaderboard[suite.id] ?? [], [tier] = boardTier(suite) ?? ["full"];
+      return <section class="section" style="margin-top:40px" aria-labelledby={`s-${suite.id}`}>
+        <h2 id={`s-${suite.id}`} style="font-size:30px;line-height:36px;margin-bottom:20px"><a href={href(`benchmarks/${suite.id}/`)}>{suite.title}</a></h2>
+        {rows.length ? <Board suite={suite} rows={rows} tier={tier} /> : <EmptyBoard suite={suite.id} tier={tier} />}
+      </section>;
+    })}
+    <dl class="facts" style="margin-top:28px;font-size:15px;align-items:center;max-width:72ch">
+      <dt><Badge verified={true} /></dt><dd style="font-family:inherit">A maintainer re-ran the same policy and image and scored within {data.verify_tolerance}.</dd>
+      <dt><Badge verified={false} /></dt><dd style="font-family:inherit">Submitted by its authors. The file is consistent with the pinned suite, but nobody else has re-run it.</dd>
+    </dl>
+  </div>
+</Base>

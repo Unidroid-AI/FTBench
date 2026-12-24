@@ -1,0 +1,23 @@
+---
+import Base from "../layouts/Base.astro";
+import CodeBlock from "../components/CodeBlock.astro";
+import { data, GITHUB } from "../lib/data";
+const bibtex = `@software{ftbench,
+  title   = {{FTBench}: Isolated, Reproducible Benchmarking of Robot Policies in {Isaac Lab}},
+  author  = {{Unidroid}},
+  year    = {2026},
+  version = {${data.version}},
+  url     = {https://unidroid-ai.github.io/FTBench/}
+}`;
+---
+<Base title="Cite | FTBench" description="How to cite FTBench and report its scores.">
+  <div class="wrap"><div class="page-head"><h1>Cite FTBench</h1></div>
+  <div class="prose">
+    <h2>BibTeX</h2>
+    <CodeBlock label="BibTeX entry" prompt={false} lines={[bibtex]} />
+    <h2>Reporting a score</h2>
+    <p>Name the suite and tier, and give the interval with the score, for example: "0.47 (95% CI 0.41–0.53) on FTBench tabletop-v1:full". <code>ftbench report --format md</code> prints a summary you can paste.</p>
+    <h2>Built on</h2>
+    <p>FTBench runs <a href="https://github.com/isaac-sim/IsaacLab">Isaac Lab</a>. Please cite it as well. Benchmark bundles come from Unidroid BenchHub under their own terms, and FTBench does not redistribute them. The code is BSD-3-Clause: <a href={`${GITHUB}/blob/main/LICENSE`}>licence</a>.</p>
+  </div></div>
+</Base>

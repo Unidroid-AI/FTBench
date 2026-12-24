@@ -1,0 +1,4 @@
+---
+interface Props { verified: boolean }
+---
+{Astro.props.verified ? <span class="badge verified">✓ Verified</span> : <span class="badge self">Self-reported</span>}

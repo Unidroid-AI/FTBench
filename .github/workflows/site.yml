@@ -1,0 +1,61 @@
+name: site
+
+# Checks the leaderboard files and the website. Runs on every pull request that can change either; publishes nothing.
+on:
+  pull_request:
+    paths:
+      - "leaderboard/**"
+      - "site/**"
+      - "docs/**"
+      - "changelog.d/**"
+      - "scripts/export_site_data.py"
+      - "src/ftbench/**"
+      - "uv.lock"
+      - ".github/workflows/site.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  leaderboard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - run: uv sync --extra dev --frozen
+      - run: uv run --frozen python scripts/export_site_data.py --check
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - run: npm ci
+        working-directory: site
+      - name: Build and check with the real leaderboard
+        working-directory: site
+        run: |
+          npm run data
+          npm run check
+          npm run build
+          npm run links
+      - name: Lighthouse, with sample rows so that the table is tested too
+        working-directory: site
+        run: |
+          npm run data:sample
+          npm run build
+          npm run links
+          npm run lighthouse

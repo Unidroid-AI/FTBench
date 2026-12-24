@@ -1,0 +1,13 @@
+/* Latin subsets of the three OFL fonts in DESIGN.md, bundled from npm (no third-party font requests). */
+@font-face { font-family: "Fraunces"; src: url("@fontsource-variable/fraunces/files/fraunces-latin-opsz-normal.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
+@font-face { font-family: "Fraunces"; src: url("@fontsource-variable/fraunces/files/fraunces-latin-opsz-italic.woff2") format("woff2"); font-weight: 100 900; font-style: italic; font-display: swap; }
+@font-face { font-family: "Atkinson"; src: url("@fontsource-variable/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-wght-normal.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+@font-face { font-family: "JBMono"; src: url("@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+/* Fallbacks sized like the web fonts, so text does not jump when they load. */
+@font-face { font-family: "Fraunces Fallback"; src: local("Georgia"); size-adjust: 98%; }
+@font-face { font-family: "Atkinson Fallback"; src: local("Arial"); size-adjust: 98%; }
+:root {
+  --display: "Fraunces", "Fraunces Fallback", Georgia, serif;
+  --ui: "Atkinson", "Atkinson Fallback", system-ui, sans-serif;
+  --mono: "JBMono", ui-monospace, monospace;
+}

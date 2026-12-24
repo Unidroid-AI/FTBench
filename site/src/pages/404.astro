@@ -1,0 +1,7 @@
+---
+import Base from "../layouts/Base.astro";
+import { href } from "../lib/data";
+---
+<Base title="Page not found | FTBench" description="This page does not exist." noindex>
+  <div class="wrap"><div class="page-head"><h1>Page not found</h1><p class="lede">There is nothing at this address.</p><p class="cta" style="margin-top:28px"><a class="btn primary" href={href()}>Home</a><a class="btn" href={href("docs/")}>Docs</a></p></div></div>
+</Base>

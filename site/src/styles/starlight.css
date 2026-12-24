@@ -1,0 +1,20 @@
+/* Starlight in the FTBench tokens (DESIGN.md). */
+:root, :root[data-theme="light"], ::backdrop {
+  color-scheme: dark;
+  --sl-color-white: var(--text-1); --sl-color-gray-1: var(--text-1); --sl-color-gray-2: var(--text-2);
+  --sl-color-gray-3: var(--text-3); --sl-color-gray-4: #7a7368; --sl-color-gray-5: var(--line);
+  --sl-color-gray-6: var(--bg-2); --sl-color-black: var(--bg-1);
+  --sl-color-accent-low: #3a2015; --sl-color-accent: var(--accent); --sl-color-accent-high: var(--accent-text);
+  --sl-color-text-accent: var(--accent-text); --sl-color-text-invert: var(--bg-1); --sl-color-bg-accent: var(--accent);
+  --sl-color-bg-nav: var(--bg-1); --sl-color-bg-sidebar: var(--bg-1); --sl-color-bg-inline-code: var(--bg-3);
+  --sl-color-hairline: var(--line); --sl-color-hairline-light: var(--line); --sl-color-hairline-shade: var(--line);
+  --sl-font: var(--ui); --sl-font-mono: var(--mono);
+  --sl-text-body: 1.0625rem; --sl-text-xs: .875rem; --sl-text-2xs: .875rem; --sl-text-code: .875rem; --sl-text-code-sm: .875rem;
+  --sl-line-height: 1.6; --sl-nav-height: 4rem; --sl-nav-pad-x: 1.5rem;
+}
+.sl-markdown-content :is(h1, h2), h1#_top { font-family: var(--display); font-weight: 600; letter-spacing: -.01em; }
+.sl-markdown-content a:not(:where(.not-content *)) { text-underline-offset: 3px; }
+.sl-markdown-content table { font-size: .9375rem; }
+.sl-markdown-content td code { overflow-wrap: anywhere; }
+:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }

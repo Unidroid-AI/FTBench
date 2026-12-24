@@ -7,7 +7,7 @@ authors:
 license: BSD-3-Clause
 repository-code: "https://github.com/Unidroid-AI/FTBench"
 url: "https://unidroid-ai.github.io/FTBench/"
-version: 0.1.0.dev0
+version: 0.1.0
 keywords:
   - robotics
   - benchmark

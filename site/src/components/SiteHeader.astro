@@ -1,0 +1,34 @@
+---
+/** The site-wide header, also used by the docs (which pass their search box in the slot). */
+import { GITHUB, data, href } from "../lib/data";
+const path = Astro.url.pathname;
+const links = [
+  ["leaderboard/", "Leaderboard"],
+  ["benchmarks/", "Benchmarks"],
+  ["docs/", "Docs"],
+  ["methodology/", "Methodology"],
+];
+const { banner = true } = Astro.props;
+---
+{banner && data.sample && <p class="sample"><strong>Sample data.</strong> Every leaderboard number on this build is made up.</p>}
+<div class="site-nav">
+  <a class="brand" href={href()}><b>FTBench</b> <span>by Unidroid</span></a>
+  <nav aria-label="Site">
+    {links.map(([to, text]) => <a href={href(to)} aria-current={path.startsWith(href(to)) ? "page" : undefined}>{text}</a>)}
+  </nav>
+  <slot />
+  <a class="gh" href={GITHUB}>GitHub</a>
+</div>
+<style is:global>
+  .site-nav { display: flex; align-items: center; gap: 8px 24px; height: 100%; width: 100%; }
+  .site-nav a { text-decoration: none; }
+  .site-nav .brand { display: flex; align-items: baseline; gap: 10px; color: var(--text-1); white-space: nowrap; }
+  .site-nav .brand b { font: 650 22px/1 var(--display); letter-spacing: -.01em; }
+  .site-nav .brand span { font-size: 14px; color: var(--text-3); }
+  .site-nav nav { display: flex; gap: 4px; flex: 1; }
+  .site-nav nav a { color: var(--text-2); padding: 8px 12px; font: 400 15px/24px var(--ui); white-space: nowrap; }
+  .site-nav nav a:hover { color: var(--text-1); }
+  .site-nav nav a[aria-current="page"] { color: var(--text-1); box-shadow: inset 0 -2px 0 var(--accent); }
+  .site-nav .gh { font: 600 14px/1 var(--ui); padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); color: var(--text-1); background: var(--bg-2); }
+  .site-nav .gh:hover { border-color: var(--text-3); }
+</style>

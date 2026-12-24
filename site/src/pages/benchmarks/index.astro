@@ -1,0 +1,19 @@
+---
+import Base from "../../layouts/Base.astro";
+import Diagram from "../../components/Diagram.astro";
+import { data, href, words } from "../../lib/data";
+---
+<Base title="Benchmarks | FTBench" card="benchmarks" description="The benchmark suites you can run with FTBench. Every suite is versioned and fully pinned.">
+  <div class="wrap">
+    <div class="page-head"><h1>Benchmarks</h1><p class="lede">A suite pins its tasks, simulator, evaluator and scorer. A change to any of them is a new version, so scores on one version always mean the same thing.</p></div>
+    {data.suites.map((suite) => <article class="panel split" style="margin-top:40px;align-items:center">
+      <div>
+        <h2 style="font:600 30px/36px var(--display)"><a href={href(`benchmarks/${suite.id}/`)}>{suite.title}</a></h2>
+        <p>{suite.description}</p>
+        <ul class="meta"><li>{suite.tasks.length} tasks</li><li>{words(suite.robot).replace(/\b\w/g, (c) => c.toUpperCase())}</li><li>Tiers: {Object.keys(suite.tiers).join(", ")}</li></ul>
+        <p style="margin:24px 0 0"><a class="btn primary" href={href(`benchmarks/${suite.id}/`)}>See the tasks</a></p>
+      </div>
+      {suite.table && <div style="border-radius:14px;overflow:hidden;background:var(--bg-0)"><Diagram task={suite.tasks[suite.tasks.length - 1]} table={suite.table} /></div>}
+    </article>)}
+  </div>
+</Base>

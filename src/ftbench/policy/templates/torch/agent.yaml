@@ -1,0 +1,15 @@
+# brain-comm policy description, read by `ftbench run` and `ftbench policy check`. See README.md.
+entry: policy:Policy
+# Actions per call. The suite executes the first 8 of every chunk, so 8 or more.
+horizon: 8
+# Absolute joint targets for the 7 arm joints [rad], then the gripper (above 0.5 closes it).
+action_dim: 8
+max_gpu_mem_gb: 2
+parent_submission: null
+# Cameras the simulator renders for this policy, and the size it resizes them to (HxW). Fewer, smaller cameras
+# make every step faster. Leave the block out to receive all three cameras at 720x1280.
+observation:
+  cameras: cam_wrist
+  image_hw: 64x64
+# Every file under weights/ with its sha256. `ftbench policy hash .` rewrites this block.
+weights: {}

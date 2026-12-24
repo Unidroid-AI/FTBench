@@ -1,0 +1,10 @@
+---
+import { href } from "../lib/data";
+interface Props { suite: string; tier: string }
+const { suite, tier } = Astro.props;
+---
+<div class="empty">
+  <h3>No results yet</h3>
+  <p>No run has been submitted for this suite. The board only shows runs of the full, pinned <code class="mono">{suite}:{tier}</code> tier.</p>
+  <a class="btn" href={href("submit/")}>Submit a result</a>
+</div>

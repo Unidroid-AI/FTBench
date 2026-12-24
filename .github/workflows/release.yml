@@ -1,0 +1,72 @@
+name: release
+
+# A tag vX.Y.Z builds the package, tests the built wheel, publishes it to PyPI (trusted publishing, no stored token)
+# and opens a GitHub release. Needs the PyPI project's trusted publisher set to this workflow and the "pypi"
+# environment.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - run: uv sync --extra dev --frozen
+      - name: The tag must match the package version, and the changelog must be built
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="$(uv run --frozen python -c 'import ftbench; print(ftbench.__version__)')"
+          test "$TAG" = "v$version" || { echo "tag $TAG, package version $version"; exit 1; }
+          grep -q "^## $version " CHANGELOG.md || { echo "run: towncrier build --version $version"; exit 1; }
+      - run: uv run --frozen pytest -m unit
+      - run: uv run --frozen python scripts/export_site_data.py --check
+      - run: uv build
+      - name: Install the wheel on its own and use it
+        run: |
+          uv venv /tmp/clean
+          uv pip install --python /tmp/clean/bin/python dist/*.whl
+          cd /tmp && /tmp/clean/bin/ftbench suites show tabletop-v1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  pypi:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
+
+  github:
+    needs: pypi
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - name: Release with this version's changelog section
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          awk -v v="${TAG#v}" '/^## /{on=($2==v)} on' CHANGELOG.md > notes.md
+          gh release create "$TAG" dist/* --title "FTBench $TAG" --notes-file notes.md

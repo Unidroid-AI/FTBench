@@ -1,0 +1,9 @@
+---
+/** Commands with a copy button. The prompt is shown but neither selected nor copied. */
+interface Props { lines: string[]; prompt?: boolean; label?: string }
+const { lines, prompt = true, label = "Commands" } = Astro.props;
+---
+<div class="code">
+  <pre tabindex="0" aria-label={label}>{lines.map((line, i) => <>{prompt && <span class="p" aria-hidden="true">$ </span>}{line}{i < lines.length - 1 && "\n"}</>)}</pre>
+  <button class="btn small copy" type="button" data-copy={lines.join("\n")}>Copy</button>
+</div>

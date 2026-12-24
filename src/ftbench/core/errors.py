@@ -5,6 +5,7 @@
 
 """Error taxonomy. The class says whose problem it is, and sets the CLI exit code.
 
+* :class:`UsageError`: the command line (an unknown suite, a missing option).
 * :class:`SetupError`: the machine or the inputs (GPU, Docker, a download, a pin). Nothing about the policy.
 * :class:`PolicyError`: the policy (check failed, crash, no socket, timeout while acting).
 * :class:`EvaluationError`: the evaluation ended without a valid result for another reason.
@@ -32,6 +33,10 @@ class FTBenchError(Exception):
         super().__init__(message)
         self.message = message
         self.hint = hint
+
+
+class UsageError(FTBenchError):
+    exit_code = ExitCode.USAGE
 
 
 class SetupError(FTBenchError):
