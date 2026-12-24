@@ -35,7 +35,7 @@ FTBench runs your policy against a pinned benchmark suite and gives you a score 
 ```bash
 pip install ftbench
 ftbench doctor                 # checks the machine and names a fix for each problem
-ftbench login                  # free API key from https://unidroid.ai/account/api-keys
+ftbench login                  # free API key from https://unidroid.ai/account?tab=keys
 
 # A policy that holds the arm still, and an image to run it in. Replace act() in my_policy/brain/policy.py with yours.
 ftbench policy init ./my_policy --template blank

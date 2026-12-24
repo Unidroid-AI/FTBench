@@ -19,7 +19,7 @@ def login(
         None, "--api-key", envvar="UNIDROID_API_KEY", show_envvar=True, help="Prompted for when not given."
     ),
 ) -> None:
-    """Log in to Unidroid BenchHub with an API key from https://unidroid.ai/account/api-keys."""
+    """Log in to Unidroid BenchHub with an API key from https://unidroid.ai/account?tab=keys."""
     key = (api_key or typer.prompt("API key", hide_input=True)).strip()
     if not key.startswith(udcli.KEY_PREFIX):
         raise UsageError(f"API keys start with {udcli.KEY_PREFIX!r}", hint=f"create one at {udcli.API_KEYS_URL}")

@@ -30,7 +30,7 @@ from ftbench.core.errors import PolicyError, SetupError
 Progress = Callable[[int, int], None]
 """Called with (bytes done, bytes total) while a bundle downloads."""
 
-API_KEYS_URL = "https://unidroid.ai/account/api-keys"
+API_KEYS_URL = "https://unidroid.ai/account?tab=keys"
 KEY_PREFIX = "unidroid_"
 LOGIN_HINT = f"run `ftbench login` with a free API key from {API_KEYS_URL}"
 

@@ -53,7 +53,7 @@ problem. It exits with code 2 when something would stop a run.
 ## Log in and download
 
 Bundles come from Unidroid BenchHub. Create a free API key at
-[unidroid.ai/account/api-keys](https://unidroid.ai/account/api-keys), then:
+[unidroid.ai/account?tab=keys](https://unidroid.ai/account?tab=keys), then:
 
 ```bash
 ftbench login
