@@ -17,8 +17,9 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import yaml
 
-from ftbench.core import proc
+from ftbench.core import paths, proc
 from ftbench.core.errors import PolicyError, SetupError
 from ftbench.core.models import RepoPin, Suite
 from ftbench.runner.base import RunEvent, RunSpec
@@ -92,6 +93,7 @@ class Sandbox:
             (out / "eval" / "results.json").write_text(json.dumps({"report": {"episodes": rows}}))
             result = {"score": 0.25, "metadata": {"total_episodes": 4, "success_rate": 0.5}}
             (out / "evaluation_result.json").write_text(json.dumps(result))
+            (out / "sandbox_status.json").write_text(json.dumps({"stage": "eval", "code": 0, "exit_code": 0}))
             return proc.Streamed(0, False)
         if self.mode == "brain_died":
             self.docker.alive = False
@@ -142,11 +144,12 @@ class NoPull:
 def runner_for(
     tmp_path: Path, suite: Suite, make_bundle: Callable[..., Path]
 ) -> Callable[..., tuple[DockerRunner, RunSpec, FakeDocker]]:
+    clock = iter(range(0, 10_000, 1))
+
     def make(
         *, sandbox: str = "scored", verified: bool = True, image: str = BRAIN, **docker: Any
     ) -> tuple[DockerRunner, RunSpec, FakeDocker]:
         fake = FakeDocker(**docker)
-        clock = iter(range(0, 10_000, 1))
         runner = DockerRunner(
             images=NoPull(),  # type: ignore[arg-type]
             repos=FakeRepos(tmp_path),  # type: ignore[arg-type]
@@ -236,6 +239,63 @@ def test_outcomes_are_classified(
     removed = [c[-1] for c in fake.calls if c[:3] == ["docker", "rm", "-f"]]
     assert any(name.startswith("ftbench-brain-") for name in removed)
     assert any(c[:2] == ["docker", "run"] and "chown" in c for c in fake.calls)
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "kept"),
+    [
+        ({}, True),
+        ({"sandbox": "brain_error"}, True),  # the policy's fault: the simulator ended on its own
+        ({"sandbox": "no_result"}, False),
+        ({"sandbox": "timeout"}, False),
+        ({"sandbox": "eval_timeout"}, False),
+        ({"sandbox": "gpu"}, False),  # Isaac Sim never ran, so there is nothing to call warm
+    ],
+)
+def test_sim_cache_is_kept_unless_the_simulator_broke_off(
+    runner_for: Callable[..., tuple[DockerRunner, RunSpec, FakeDocker]], kwargs: dict[str, Any], kept: bool
+) -> None:
+    runner, spec, _ = runner_for(**kwargs)
+    prepared = runner.prepare(spec)
+    outcome = runner.run(prepared)
+    cache = yaml.safe_load((outcome.run_dir / "run.yaml").read_text())["sim_cache"]
+    assert cache["state"] == "cold"
+    assert Path(cache["path"]).exists() == kept
+
+
+def test_sim_cache_survives_a_run_that_never_reached_the_simulator(
+    runner_for: Callable[..., tuple[DockerRunner, RunSpec, FakeDocker]], tmp_path: Path
+) -> None:
+    states = []
+    for i, kwargs in enumerate(({}, {"sandbox": "gpu"}, {"brain": "dies"}, {})):
+        runner, spec, _ = runner_for(**kwargs)
+        outcome = runner.run(runner.prepare(dataclasses.replace(spec, out_root=tmp_path / f"runs{i}")))
+        states.append(yaml.safe_load((outcome.run_dir / "run.yaml").read_text())["sim_cache"]["state"])
+    assert states == ["cold", "warm", "warm", "warm"]
+
+
+def test_an_interrupted_run_drops_its_sim_cache(
+    runner_for: Callable[..., tuple[DockerRunner, RunSpec, FakeDocker]],
+) -> None:
+    runner, spec, _ = runner_for()
+
+    def interrupt(*args: Any, **kwargs: Any) -> proc.Streamed:
+        raise KeyboardInterrupt
+
+    runner._stream_lines = interrupt
+    prepared = runner.prepare(spec)
+    with pytest.raises(KeyboardInterrupt):
+        runner.run(prepared)
+    assert not Path(yaml.safe_load((prepared.run_dir / "run.yaml").read_text())["sim_cache"]["path"]).exists()
+
+
+def test_no_sim_cache_leaves_the_sandbox_as_it_was(
+    runner_for: Callable[..., tuple[DockerRunner, RunSpec, FakeDocker]],
+) -> None:
+    runner, spec, _ = runner_for()
+    outcome = runner.run(runner.prepare(dataclasses.replace(spec, sim_cache=False)))
+    assert yaml.safe_load((outcome.run_dir / "run.yaml").read_text())["sim_cache"] == {"state": "off", "path": None}
+    assert not paths.sim_cache().exists()
 
 
 def test_protocol_mismatch_is_refused_before_anything_runs(

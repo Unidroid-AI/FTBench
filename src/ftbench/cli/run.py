@@ -123,6 +123,9 @@ def run_command(
     brain_memory: str = typer.Option(Limits.brain_memory, "--brain-memory", help="Memory cap of the policy."),
     sandbox_memory: str = typer.Option(Limits.sandbox_memory, "--sandbox-memory", help="Memory cap of Isaac Sim."),
     keep_containers: bool = typer.Option(False, "--keep-containers", help="Leave the containers for debugging."),
+    sim_cache: bool = typer.Option(
+        True, "--sim-cache/--no-sim-cache", help="Keep Isaac Sim's caches between runs, so later runs start faster."
+    ),
     sandbox_env: list[str] = typer.Option(
         [],
         "--sandbox-env",
@@ -159,6 +162,7 @@ def run_command(
         isolation="trusted" if isolation == "trusted" else "isolated",
         limits=Limits(brain_memory=brain_memory, sandbox_memory=sandbox_memory),
         keep_containers=keep_containers,
+        sim_cache=sim_cache,
         sandbox_env=extra_env,
     )
     runner = DockerRunner()

@@ -20,6 +20,7 @@ from typing import Any
 
 import pytest
 
+from ftbench.core import paths
 from ftbench.core.models import ImagePin, RepoPin, Suite, Tier
 from ftbench.runner.base import RunOutcome, RunSpec
 from ftbench.runner.commands import Limits
@@ -149,6 +150,26 @@ def test_scored_run_writes_a_valid_result(
     assert out_file.stat().st_uid == os.getuid(), "files the containers wrote are given back to the user"
     assert (outcome.run_dir / "logs" / "sandbox.log").read_text().count("[sandbox]") >= 2
     assert json.loads((outcome.run_dir / "outcome.json").read_text())["status"] == "scored"
+
+
+def test_sim_cache_survives_the_container_and_goes_when_the_run_breaks_off(
+    tmp_path: Path, suite: Suite, policy: Callable[..., Path], make_bundle: Callable[..., Path]
+) -> None:
+    folder = policy()
+
+    def run(mode: str) -> str:
+        shutil.rmtree(tmp_path / "bundle", ignore_errors=True)
+        outcome = _run(tmp_path / "x", suite, folder, make_bundle, mode=mode)
+        log = (outcome.run_dir / "logs" / "sandbox.log").read_text()
+        assert not list(outcome.run_dir.rglob("shape"))
+        return log.partition("[sandbox] cache: ")[2][:4]
+
+    assert [run("scored"), run("scored")] == ["cold", "warm"]  # the second container could write to the first one's
+    (cache,) = (p for p in paths.sim_cache().iterdir() if p.is_dir())
+    assert (cache / "kit" / "sub" / "shader").read_text() == "xx"  # and the user can read them
+    assert run("no_result") == "warm"
+    assert not cache.exists()
+    assert run("scored") == "cold"
 
 
 def test_policy_that_crashes_on_load_is_the_policys_failure(
