@@ -11,13 +11,12 @@ Isolated, reproducible Isaac Lab evaluation with confidence intervals and per-sk
 
 ![License](https://img.shields.io/badge/license-BSD--3--Clause-blue)
 ![Python](https://img.shields.io/badge/python-3.11%2B-green)
-![Status](https://img.shields.io/badge/status-pre--alpha-orange)
+![Status](https://img.shields.io/badge/status-alpha-orange)
 
 </div>
 
-> **Status: pre-alpha.** `doctor`, `login`, `suites`, `pull`, `policy`, `run`, `report`, `compare` and
-> `submit` work today. The website is built but not published yet; the quick start below describes the planned 0.1
-> release.
+> **Status: alpha.** Version 0.1 has one suite, `tabletop-v1`: 60 tasks for a Franka arm. Commands and options may
+> still change between minor versions; the pins of a released suite never do.
 
 ## What it does
 
@@ -31,30 +30,41 @@ FTBench runs your policy against a pinned benchmark suite and gives you a score 
   scene, instruction, layout) and paired comparison between two policies.
 - **Open.** BSD-3-Clause.
 
-## Quick start (planned)
+## Quick start
 
 ```bash
 pip install ftbench
-ftbench doctor
-ftbench run tabletop-v1 --policy ./my_policy
+ftbench doctor                 # checks the machine and names a fix for each problem
+ftbench login                  # free API key from https://unidroid.ai/account/api-keys
+
+# A policy that holds the arm still, and an image to run it in. Replace act() in my_policy/brain/policy.py with yours.
+ftbench policy init ./my_policy --template blank
+docker build --target slim -t ftbench/brain-python:slim \
+  "https://github.com/Unidroid-AI/FTBench.git#main:images/brain-python"
+
+ftbench run tabletop-v1 --policy ./my_policy --brain-image ftbench/brain-python:slim --report
 ```
+
+FTBench needs Python 3.11 or newer. On a stock Ubuntu, use `uv tool install --python 3.12 ftbench` instead of `pip`.
+The first run also downloads the simulator image (about 60 GB on disk) and the benchmark bundle (1.2 GB). `tabletop-v1`
+alone means its quick `smoke` tier; `tabletop-v1:full` is the tier that counts.
 
 A policy is one Python class (a [brain-comm](https://github.com/Unidroid-AI/brain-comm) `Brain`) plus an
 `agent.yaml`. Requirements: Linux, an NVIDIA RTX GPU (RT cores; A100 and H100 are not supported by Isaac Sim's
 renderer), Docker and the NVIDIA Container Toolkit.
 
-## Works today
+## Commands
 
 ```bash
 ftbench doctor                 # GPU, Docker, NVIDIA toolkit, memory, disk, account, downloads
-ftbench login                  # free API key from https://unidroid.ai/account/api-keys
+ftbench login
 ftbench suites list
 ftbench suites show tabletop-v1
 ftbench pull tabletop-v1       # bundle (sha256 checked against the suite pin), repos, sandbox image
 ftbench pull tabletop-v1 --bundle ./franka-tabletop-v2.zip   # or a local archive or folder
 
 # Evaluate a policy that holds the arm still (the floor every policy should beat) on the smoke tier:
-# every task once, with 48-step episodes
+# every task once, with 48-step episodes (from a clone of this repository)
 docker build -t ftbench/brain-minimal:dev images/brain-minimal
 ftbench run tabletop-v1:smoke --policy examples/hold_policy --brain-image ftbench/brain-minimal:dev
 ```
@@ -64,7 +74,7 @@ interval, per-axis breakdown, provenance), the raw isaac-eval outputs, `outcome.
 The policy container has no network, a read-only root and no capabilities; `--isolation trusted` lifts that for
 policies that call a remote server, and marks the result as not leaderboard-eligible.
 
-Bring your own policy, or use a ready one ([docs/policies.md](docs/policies.md) has the observation and action
+Bring your own policy, or use a ready one ([docs/policies.md](https://github.com/Unidroid-AI/FTBench/blob/main/docs/policies.md) has the observation and action
 interface, the templates and the image):
 
 ```bash
@@ -131,9 +141,9 @@ npm run dev           # or: build, check, links, lighthouse
 
 After a new suite version, `python scripts/export_tasks.py <suite>` writes its task list from the bundle.
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) and [DESIGN.md](DESIGN.md).
+See [CONTRIBUTING.md](https://github.com/Unidroid-AI/FTBench/blob/main/CONTRIBUTING.md) and [DESIGN.md](https://github.com/Unidroid-AI/FTBench/blob/main/DESIGN.md).
 
 ## License
 
-[BSD-3-Clause](LICENSE). Benchmark bundles are downloaded from Unidroid BenchHub under their own terms; FTBench
+[BSD-3-Clause](https://github.com/Unidroid-AI/FTBench/blob/main/LICENSE). Benchmark bundles are downloaded from Unidroid BenchHub under their own terms; FTBench
 does not redistribute them.

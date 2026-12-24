@@ -6,11 +6,6 @@ description: Install FTBench, evaluate a policy, and read the result.
 FTBench runs your robot policy against a pinned benchmark suite in Isaac Lab and gives you a score with an interval, a
 breakdown by axis, and a record of exactly what ran.
 
-:::caution[Pre-release]
-FTBench is not on PyPI yet. Until version 0.1, install it from a clone of the repository, as shown in
-[Install](/FTBench/docs/start/install/).
-:::
-
 ## Start here
 
 1. [Install](/FTBench/docs/start/install/) FTBench and check your machine.

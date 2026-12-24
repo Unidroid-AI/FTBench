@@ -8,12 +8,13 @@ policy should beat.
 
 ## 1. Make a policy
 
-From a clone of the repository, for the image's Dockerfile:
-
 ```bash
 ftbench policy init ./my_policy --template blank
-docker build --target slim -t ftbench/brain-python:slim images/brain-python
+docker build --target slim -t ftbench/brain-python:slim \
+  "https://github.com/Unidroid-AI/FTBench.git#main:images/brain-python"
 ```
+
+The second command builds the small image the policy runs in. From a clone, use `images/brain-python` as the last argument.
 
 `my_policy/brain/policy.py` holds a class with an `act()` method. The template holds the joints where they are.
 
@@ -33,7 +34,7 @@ ftbench run tabletop-v1:smoke --policy ./my_policy \
   --brain-image ftbench/brain-python:slim --report
 ```
 
-The `smoke` tier plays every task once, with episodes cut to 48 steps. On our RTX A6000 it took 22 to 30 minutes, most of
+The `smoke` tier plays every task once, with episodes cut to 48 steps. On our RTX A6000 it took 18 minutes, most of
 it building scenes. The run ends with a summary and a folder under `./ftbench-runs/`.
 
 :::note

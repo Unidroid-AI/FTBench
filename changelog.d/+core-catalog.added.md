@@ -1,1 +1,0 @@
-`ftbench doctor`, `login`, `suites list|show` and `pull`, and the `tabletop-v1` suite pinned to BenchHub `franka-tabletop-v2`, the Isaac Lab 3.0 sandbox image and exact isaac-eval and task commits. Bundles come from BenchHub (checked against the suite's sha256) or from a local folder or archive.

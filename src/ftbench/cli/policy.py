@@ -90,7 +90,7 @@ def init_command(
         "\nNext:\n"
         f"  1. edit {folder / 'brain' / 'policy.py'} and {folder / 'agent.yaml'}\n"
         f"  2. build the image once:  docker build --target {t.image.rsplit(':', 1)[1]} -t {t.image} "
-        "images/brain-python   (in the FTBench repository)\n"
+        "https://github.com/Unidroid-AI/FTBench.git#main:images/brain-python\n"
         f"  3. ftbench policy hash {folder}      (after adding files to weights/)\n"
         f"  4. ftbench policy check {folder} --brain-image {t.image}{trusted}\n"
         f"  5. ftbench run tabletop-v1:smoke --policy {folder} --brain-image {t.image}{trusted}",

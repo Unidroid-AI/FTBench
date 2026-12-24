@@ -17,13 +17,20 @@ Data-centre GPUs without RT cores (A100, H100, H200, V100 and similar) cannot re
 
 ## Install
 
-From version 0.1:
+In a virtual environment with Python 3.11 or newer:
 
 ```bash
 pip install ftbench
 ```
 
-Before that, from a clone, with [uv](https://docs.astral.sh/uv/):
+Ubuntu 22.04 comes with Python 3.10, and Ubuntu 24.04 does not let `pip` install into the system Python. On both,
+[uv](https://docs.astral.sh/uv/) installs the command with its own Python:
+
+```bash
+uv tool install --python 3.12 ftbench
+```
+
+To work on FTBench itself, install it from a clone with [uv](https://docs.astral.sh/uv/):
 
 ```bash
 git clone https://github.com/Unidroid-AI/FTBench

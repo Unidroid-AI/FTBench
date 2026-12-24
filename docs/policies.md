@@ -12,7 +12,8 @@ A policy is a folder and an image:
 
 ```bash
 ftbench policy init ./my_policy --template blank     # numpy only
-docker build --target slim -t ftbench/brain-python:slim images/brain-python
+docker build --target slim -t ftbench/brain-python:slim \
+  "https://github.com/Unidroid-AI/FTBench.git#main:images/brain-python"
 ftbench policy check ./my_policy --brain-image ftbench/brain-python:slim
 ftbench run tabletop-v1:smoke --policy ./my_policy --brain-image ftbench/brain-python:slim
 ```

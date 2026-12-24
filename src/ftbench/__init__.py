@@ -5,7 +5,7 @@
 
 """FTBench: benchmark any robot policy in isolated, reproducible Isaac Lab simulation."""
 
-__version__ = "0.1.0.dev0"
+__version__ = "0.1.0"
 
 RESULT_SCHEMA = "ftbench.result/1"
 """Version of ``ftbench-result.json``. A breaking change gets a new number, never an edit."""
