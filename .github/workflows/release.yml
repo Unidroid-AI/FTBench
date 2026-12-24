@@ -1,8 +1,7 @@
 name: release
 
-# A tag vX.Y.Z builds the package, tests the built wheel, publishes it to PyPI (trusted publishing, no stored token)
-# and opens a GitHub release. Needs the PyPI project's trusted publisher set to this workflow and the "pypi"
-# environment.
+# A tag vX.Y.Z builds the package, tests the built wheel and opens a GitHub release with the files. It does not publish
+# to PyPI: a maintainer uploads the release's files by hand (CONTRIBUTING.md).
 on:
   push:
     tags: ["v*"]
@@ -40,21 +39,8 @@ jobs:
           name: dist
           path: dist/
 
-  pypi:
-    needs: build
-    runs-on: ubuntu-latest
-    environment: pypi
-    permissions:
-      id-token: write
-    steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: dist
-          path: dist/
-      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
-
   github:
-    needs: pypi
+    needs: build
     runs-on: ubuntu-latest
     permissions:
       contents: write
