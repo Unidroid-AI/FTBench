@@ -1,0 +1,38 @@
+name: guard
+
+# Fails when the protection of main or of release tags, or the website, is gone. Both can disappear without a word, for
+# example when the repository is made private for a moment. GitHub emails whoever last edited the schedule below. It
+# cannot stop an admin, who could also turn this off.
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Protections and website are in place
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SITE: https://unidroid-ai.github.io/FTBench/
+          CHECKS: '["integration","leaderboard","leaderboard-scope","lint","test (3.11)","test (3.12)","test (3.13)"]'
+        run: |
+          failed=0
+          report() { if [ "$2" = true ]; then echo "ok    $1"; else echo "::error::$1: NOT in place"; failed=1; fi; }
+          report "repository is public" "$(gh api "repos/$REPO" --jq '.visibility == "public"' || true)"
+          report "main is protected, for admins too, with every required check" "$(gh api "repos/$REPO/branches/main" |
+            jq --argjson want "$CHECKS" '.protected and .protection.required_status_checks.enforcement_level == "everyone"
+              and ($want - .protection.required_status_checks.contexts == [])' || true)"
+          rules='[]'
+          for id in $(gh api "repos/$REPO/rulesets" --jq '.[] | select(.target == "tag" and .enforcement == "active") | .id' || true); do
+            rules="$(gh api "repos/$REPO/rulesets/$id" | jq --argjson r "$rules" \
+              'if .conditions.ref_name.include | index("refs/tags/v*") then $r + [.rules[].type] else $r end')"
+          done
+          report "release tags cannot be moved or deleted" "$(jq -n --argjson r "$rules" '["deletion", "update"] - $r == []')"
+          report "the website is up" "$(curl -sfL --retry 3 --retry-all-errors -o /dev/null "$SITE" && echo true || echo false)"
+          exit $failed

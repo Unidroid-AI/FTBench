@@ -1,0 +1,11 @@
+# Workflows pin actions to exact commits, so this proposes new versions. Python and npm packages get security updates
+# only (a repository setting).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
