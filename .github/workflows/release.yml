@@ -18,7 +18,7 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: "3.12"
-      - run: uv sync --extra dev --frozen
+      - run: uv sync --group dev --frozen
       - name: The tag must match the package version, and the changelog must be built
         env:
           TAG: ${{ github.ref_name }}
@@ -29,6 +29,7 @@ jobs:
       - run: uv run --frozen pytest -m unit
       - run: uv run --frozen python scripts/export_site_data.py --check
       - run: uv build
+      - run: uvx twine check --strict dist/*
       - name: Install the wheel on its own and use it
         run: |
           uv venv /tmp/clean
