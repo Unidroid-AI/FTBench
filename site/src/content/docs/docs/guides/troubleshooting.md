@@ -29,7 +29,7 @@ the run) and `outcome.json` (the reason for a failure). `ftbench run --verbose` 
 | "the sandbox sees no GPU" | Check the NVIDIA Container Toolkit with `ftbench doctor` |
 | The GPU has no RT cores | Use an RTX GPU. There is no workaround |
 | Out of GPU memory | The simulator and the policy share the GPU. Free it, or use a smaller policy |
-| A container is killed | It reached its cap: see `--brain-memory` and `--sandbox-memory`. Keep the total below your free memory |
+| A container is killed | It reached its cap: see `--brain-memory` and `--sandbox-memory`. Keep the total below your free memory. Loading a model can need far more than running it: our pi0.5 policy peaked at about 12 GB, then settled at about 5 GB |
 | The start seems stuck | Isaac Sim takes 5 to 15 minutes to start. `--verbose` shows progress |
 
 ## Downloads

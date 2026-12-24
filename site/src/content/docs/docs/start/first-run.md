@@ -51,4 +51,7 @@ ftbench run tabletop-v1:full --policy ./my_policy \
   --brain-image ftbench/brain-python:slim --report
 ```
 
-180 episodes of up to 600 steps, with a limit of two hours. This is the tier the leaderboard uses.
+180 episodes of up to 600 steps, with a limit of eight hours. This is the tier the leaderboard uses. On our RTX A6000,
+this policy took 58 minutes and a pi0.5 policy took 94 minutes.
+
+The do-nothing policy scores 0.028 here too, with 0 of 180 successes. Read your policy's score against that floor.

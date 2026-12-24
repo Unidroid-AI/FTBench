@@ -26,7 +26,7 @@ evaluator:
 
 task:
   repo: https://github.com/Unidroid-AI/task-franka-tabletop
-  commit: 4915229a64093947448ba50a274cd1e7ef149656
+  commit: 82507d8d7b28648b7d9ace2e924a3b1e0b080d88
 
 scorer: manipulation.multitask/v1
 
@@ -63,5 +63,6 @@ tiers:
   full:
     description: Every task three times, each with its own seed. The leaderboard tier.
     num_episodes: 3
-    timeout_s: 7200
+    # Generous on purpose: a policy that never finishes a task runs about 7,200 simulator steps, plus 12 starts.
+    timeout_s: 28800
     leaderboard: true
