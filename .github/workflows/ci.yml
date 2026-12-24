@@ -20,10 +20,15 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: "3.12"
-      - run: uv sync --extra dev --frozen
+      - run: uv sync --group dev --frozen
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run mypy
+      - name: The package must be one PyPI accepts (it refuses Git dependencies)
+        run: |
+          uv build
+          uvx twine check --strict dist/*
+          ! unzip -p dist/*.whl '*/METADATA' | grep -E '^Requires-Dist:.* @ '
 
   test:
     runs-on: ubuntu-latest
@@ -36,7 +41,7 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: ${{ matrix.python }}
-      - run: uv sync --extra dev --frozen
+      - run: uv sync --group dev --frozen
       - run: uv run pytest -m unit --cov --cov-report=term-missing
 
   integration:
@@ -47,5 +52,5 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: "3.12"
-      - run: uv sync --extra dev --frozen
+      - run: uv sync --group dev --frozen
       - run: uv run pytest -m integration -v

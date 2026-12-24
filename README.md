@@ -123,7 +123,7 @@ Exit codes: 0 success, 1 usage, 2 setup (machine or downloads), 3 policy, 4 eval
 ## Development
 
 ```bash
-uv sync --extra dev
+uv sync --group dev
 uv run ruff check . && uv run ruff format --check .
 uv run mypy
 uv run pytest -m unit

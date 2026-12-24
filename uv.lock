@@ -414,7 +414,7 @@ dependencies = [
     { name = "unidroid-cli" },
 ]
 
-[package.optional-dependencies]
+[package.dev-dependencies]
 dev = [
     { name = "brain-comm" },
     { name = "msgpack" },
@@ -432,26 +432,29 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "brain-comm", marker = "extra == 'dev'", git = "https://github.com/Unidroid-AI/brain-comm?rev=4cb6ad66b4381d3ba461e6481a2a50d63e45f8d0" },
     { name = "httpx", specifier = ">=0.27,<1" },
-    { name = "msgpack", marker = "extra == 'dev'", specifier = ">=1.0" },
-    { name = "msgpack-numpy", marker = "extra == 'dev'", specifier = "==0.4.8" },
-    { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.11" },
-    { name = "pre-commit", marker = "extra == 'dev'", specifier = ">=3.7" },
     { name = "pydantic", specifier = ">=2.7,<3" },
-    { name = "pytest", marker = "extra == 'dev'", specifier = ">=8" },
-    { name = "pytest-cov", marker = "extra == 'dev'", specifier = ">=5" },
     { name = "pyyaml", specifier = ">=6" },
-    { name = "pyzmq", marker = "extra == 'dev'", specifier = ">=27,<28" },
     { name = "rich", specifier = ">=13" },
-    { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.6" },
-    { name = "towncrier", marker = "extra == 'dev'", specifier = ">=24" },
     { name = "typer", specifier = ">=0.12" },
-    { name = "types-pyyaml", marker = "extra == 'dev'", specifier = ">=6" },
     { name = "unidroid-cli", specifier = ">=0.5,<0.6" },
-    { name = "websockets", marker = "extra == 'dev'", specifier = ">=15,<16" },
 ]
-provides-extras = ["dev"]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "brain-comm", git = "https://github.com/Unidroid-AI/brain-comm?rev=4cb6ad66b4381d3ba461e6481a2a50d63e45f8d0" },
+    { name = "msgpack", specifier = ">=1.0" },
+    { name = "msgpack-numpy", specifier = "==0.4.8" },
+    { name = "mypy", specifier = ">=1.11" },
+    { name = "pre-commit", specifier = ">=3.7" },
+    { name = "pytest", specifier = ">=8" },
+    { name = "pytest-cov", specifier = ">=5" },
+    { name = "pyzmq", specifier = ">=27,<28" },
+    { name = "ruff", specifier = ">=0.6" },
+    { name = "towncrier", specifier = ">=24" },
+    { name = "types-pyyaml", specifier = ">=6" },
+    { name = "websockets", specifier = ">=15,<16" },
+]
 
 [[package]]
 name = "h11"

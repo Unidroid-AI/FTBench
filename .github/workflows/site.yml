@@ -28,7 +28,7 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: "3.12"
-      - run: uv sync --extra dev --frozen
+      - run: uv sync --group dev --frozen
       - run: uv run --frozen python scripts/export_site_data.py --check
 
   build:

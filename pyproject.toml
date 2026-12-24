@@ -35,7 +35,8 @@ dependencies = [
     "httpx>=0.27,<1",
 ]
 
-[project.optional-dependencies]
+# A dependency group, not an extra: extras are published, and PyPI refuses packages that list a Git dependency.
+[dependency-groups]
 dev = [
     "mypy>=1.11",
     "pre-commit>=3.7",
@@ -63,9 +64,6 @@ Issues = "https://github.com/Unidroid-AI/FTBench/issues"
 
 [tool.hatch.version]
 path = "src/ftbench/__init__.py"
-
-[tool.hatch.metadata]
-allow-direct-references = true  # brain-comm (dev only) is not on PyPI
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/ftbench"]

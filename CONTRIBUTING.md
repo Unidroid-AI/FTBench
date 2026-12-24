@@ -5,7 +5,7 @@ Thanks for helping. This page covers code changes; leaderboard submissions have 
 ## Set up
 
 ```bash
-uv sync --extra dev
+uv sync --group dev
 uv run pre-commit install
 ```
 
