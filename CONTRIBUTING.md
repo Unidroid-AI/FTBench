@@ -31,11 +31,12 @@ uv run pre-commit install
 
 1. Set `__version__` in `src/ftbench/__init__.py` and `version` in `CITATION.cff`.
 2. `uv run towncrier build --version X.Y.Z` moves the fragments into `CHANGELOG.md`. Commit both.
-3. Merge to `main`, then push the tag `vX.Y.Z`. `release.yml` checks the tag, builds, publishes to PyPI and opens the
-   GitHub release.
+3. Merge to `main`, then push the tag `vX.Y.Z`. `release.yml` checks the tag and builds. Approve the `pypi`
+   deployment on the run's page; it then publishes to PyPI and opens the GitHub release.
 
-Set up once: a PyPI trusted publisher for `release.yml` with the `pypi` environment, GitHub Pages with "GitHub Actions"
-as its source, and private vulnerability reporting (`SECURITY.md` relies on it).
+Set up once: a PyPI trusted publisher for `release.yml` with the `pypi` environment, a required reviewer on that
+environment, GitHub Pages with "GitHub Actions" as its source, and private vulnerability reporting (`SECURITY.md` relies
+on it).
 
 ## Commit messages
 

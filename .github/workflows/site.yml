@@ -1,6 +1,6 @@
 name: site
 
-# Checks the leaderboard files and the website. Runs on every pull request that can change either; publishes nothing.
+# Checks the website. Runs on every pull request that can change it; publishes nothing. ci.yml checks the leaderboard.
 on:
   pull_request:
     paths:
@@ -21,16 +21,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  leaderboard:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
-        with:
-          python-version: "3.12"
-      - run: uv sync --group dev --frozen
-      - run: uv run --frozen python scripts/export_site_data.py --check
-
   build:
     runs-on: ubuntu-latest
     steps:

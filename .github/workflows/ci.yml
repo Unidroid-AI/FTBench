@@ -54,3 +54,14 @@ jobs:
           python-version: "3.12"
       - run: uv sync --group dev --frozen
       - run: uv run pytest -m integration -v
+
+  leaderboard:
+    # Every entry must match its suite and its own numbers. Runs on every pull request, because main requires it.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - run: uv sync --group dev --frozen
+      - run: uv run --frozen python scripts/export_site_data.py --check
