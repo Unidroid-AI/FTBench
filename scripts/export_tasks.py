@@ -25,6 +25,7 @@ import yaml
 
 from ftbench.catalog import udcli
 from ftbench.core import paths
+from ftbench.core.models import Suite
 from ftbench.suites.registry import Registry
 
 OUT = Path(__file__).resolve().parents[1] / "src" / "ftbench" / "suites" / "tasks"
@@ -120,16 +121,23 @@ def mentioned(success: dict[str, Any]) -> tuple[set[str], set[str]]:
     return objects, goals - {"table"}
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("suite")
-    args = parser.parse_args()
-    suite = Registry().get(args.suite).suite
+def downloaded(suite: Suite) -> Path:
     cached = udcli.BenchHub().cached(suite.bundle.benchmark_id)
     if cached is None or cached.sha256 != suite.bundle.sha256:
         sys.exit(f"the pinned bundle is not downloaded: run `ftbench pull {suite.id}`")
-    bundle = cached.path
-    repo = paths.repo_cache() / f"{suite.task.name}-{suite.task.commit}"
+    return cached.path
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("suite", help="Suite id, or the path of a suite file.")
+    parser.add_argument("--bundle", type=Path, help="Folder of the pinned bundle, before it is on BenchHub.")
+    parser.add_argument("--task-repo", type=Path, help="Checkout of the task package, before its commit is public.")
+    parser.add_argument("--out", type=Path, default=OUT, help="Folder to write to.")
+    args = parser.parse_args()
+    suite = Registry().get(args.suite).suite
+    bundle = args.bundle or downloaded(suite)
+    repo = args.task_repo or paths.repo_cache() / f"{suite.task.name}-{suite.task.commit}"
     tags_of_scene = tagger(repo)
     benchmark = yaml.safe_load((bundle / "benchmark.yaml").read_text(encoding="utf-8"))
     stage = json.loads((bundle / "assets" / "stage.json").read_text(encoding="utf-8"))
@@ -163,8 +171,8 @@ def main() -> None:
         "table": {"center": [cx, cy], "size": [dx, dy]},
         "tasks": tasks,
     }
-    OUT.mkdir(exist_ok=True)
-    path = OUT / f"{suite.id}.json"
+    args.out.mkdir(parents=True, exist_ok=True)
+    path = args.out / f"{suite.id}.json"
     path.write_text(json.dumps(data, separators=(",", ":"), ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"wrote {path} ({len(tasks)} tasks, {path.stat().st_size / 1024:.0f} KB)")
 
