@@ -209,7 +209,7 @@ class Suite(_Model):
         data = self.model_dump(mode="json", by_alias=True)
         if self.score_tolerance is None:
             del data["score_tolerance"]
-        defaults = SandboxPin(image=self.sandbox.image).model_dump(mode="json")
+        defaults = SandboxPin.model_construct(image="").model_dump(mode="json")
         for name in ("image_gb", "caches", "min_driver", "blocked_drivers"):
             if data["sandbox"][name] == defaults[name]:
                 del data["sandbox"][name]
