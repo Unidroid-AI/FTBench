@@ -18,7 +18,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from ftbench.core.errors import UsageError
-from ftbench.core.models import Result
+from ftbench.core.models import Result, ScoreTolerance
 from ftbench.report.run import RunData, RunSummary, summarize
 from ftbench.report.stats import Interval, bootstrap_mean, mcnemar_exact
 from ftbench.results.episodes import task_scores
@@ -64,6 +64,8 @@ class Comparison:
     """Per-task scores, largest gain for B first."""
     identical_episodes: int
     """Episodes that played out identically (same trajectory hash) in both runs."""
+    tolerance: ScoreTolerance | None = None
+    """What the suite says about scores of the same policy on different machines."""
 
     @property
     def episodes(self) -> int:
@@ -76,6 +78,9 @@ class Comparison:
     @property
     def verdict(self) -> str:
         """One plain sentence about the score difference."""
+        clear = self.delta.low > 0 or self.delta.high < 0
+        if clear and self.tolerance is not None and abs(self.delta.estimate) <= self.tolerance.score:
+            return f"No clear score difference: another GPU alone can move this suite's score by {self.tolerance}."
         if self.delta.low > 0:
             return "B scores higher than A (the 95% interval of the difference is above zero)."
         if self.delta.high < 0:
@@ -93,8 +98,11 @@ def mismatches(a: RunData, b: RunData) -> list[str]:
     return problems
 
 
-def compare(a: RunData, b: RunData) -> Comparison:
-    """Compare run B against run A. Raises :class:`UsageError` when they did not play the same episodes."""
+def compare(a: RunData, b: RunData, tolerance: ScoreTolerance | None = None) -> Comparison:
+    """Compare run B against run A. Raises :class:`UsageError` when they did not play the same episodes.
+
+    ``tolerance`` is the suite's. A difference within it is never called clear.
+    """
     problems = mismatches(a, b)
     if problems:
         raise UsageError(
@@ -133,6 +141,7 @@ def compare(a: RunData, b: RunData) -> Comparison:
         p_value=mcnemar_exact(counts[(True, False)], counts[(False, True)]),
         tasks=tasks,
         identical_episodes=identical,
+        tolerance=tolerance,
     )
 
 

@@ -152,6 +152,17 @@ class Tier(_Model):
         return self
 
 
+class ScoreTolerance(_Model):
+    """How far scores of one policy lie apart when the runs differ only by machine or chance."""
+
+    score: float = Field(gt=0, lt=1)
+    provisional: bool = True
+    """Not measured on enough GPU models yet."""
+
+    def __str__(self) -> str:
+        return f"±{self.score:g}" + (" (provisional)" if self.provisional else "")
+
+
 class Suite(_Model):
     """A versioned, fully pinned benchmark. A change to any pin, the scorer or the config is a new version."""
 
@@ -166,6 +177,8 @@ class Suite(_Model):
     task: RepoPin
     scorer: str = Field(min_length=1)
     eval_config: EvalConfig
+    score_tolerance: ScoreTolerance | None = None
+    """For a leaderboard tier. ``None`` when runs of the same policy repeat exactly, or nobody measured it."""
     default_tier: TierName
     tiers: dict[TierName, Tier] = Field(min_length=1)
 
@@ -188,8 +201,19 @@ class Suite(_Model):
         return int(self.id.rsplit("-v", 1)[1])
 
     def sha256(self) -> str:
-        """Digest of the suite's canonical JSON. Results record it, and ``compare`` refuses a mismatch."""
-        canonical = json.dumps(self.model_dump(mode="json", by_alias=True), sort_keys=True, separators=(",", ":"))
+        """Digest of the suite's canonical JSON. Results record it, and ``compare`` refuses a mismatch.
+
+        A field that did not exist when the first suites were published counts only where a suite sets it, so those
+        suites keep their digest.
+        """
+        data = self.model_dump(mode="json", by_alias=True)
+        if self.score_tolerance is None:
+            del data["score_tolerance"]
+        defaults = SandboxPin(image=self.sandbox.image).model_dump(mode="json")
+        for name in ("image_gb", "caches", "min_driver", "blocked_drivers"):
+            if data["sandbox"][name] == defaults[name]:
+                del data["sandbox"][name]
+        canonical = json.dumps(data, sort_keys=True, separators=(",", ":"))
         return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
