@@ -27,11 +27,10 @@ from ftbench.runner.pins import Images, RepoCache
 Status = Literal["ok", "warn", "fail"]
 GB = 1024**3
 
-# Isaac Sim renders cameras with RTX ray tracing. These data-centre GPUs have no RT cores.
+# The simulators render cameras with RTX ray tracing. These data-centre GPUs have no RT cores.
 NO_RT_CORES = ("A100", "A800", "A30", "H100", "H200", "H800", "B100", "B200", "GB200", "V100", "P100")
 MIN_VRAM_GB = 24
 MIN_RAM_GB = 32
-SANDBOX_IMAGE_GB = 60  # the Isaac Sim sandbox image is about 54 GB unpacked
 DISK_MARGIN_GB = 10
 
 DOCKER_INSTALL = "install Docker Engine: https://docs.docker.com/engine/install/"
@@ -98,9 +97,7 @@ def check_gpu(probe: Probe) -> list[Finding]:
     findings: list[Finding] = []
     if not usable:
         findings.append(
-            Finding(
-                "gpu", "fail", f"{names}: no RT cores", "Isaac Sim cameras need an RTX-class GPU (e.g. L40S, A6000)"
-            )
+            Finding("gpu", "fail", f"{names}: no RT cores", "the cameras need an RTX-class GPU (e.g. L40S, A6000)")
         )
         return findings
     if len(usable) < len(gpus):
@@ -118,6 +115,28 @@ def check_gpu(probe: Probe) -> list[Finding]:
             )
         )
     return findings
+
+
+def _version(text: str) -> tuple[int, ...]:
+    parts = [int(part) for part in text.split(".") if part.isdigit()]
+    return tuple([*parts, 0, 0, 0][:3])
+
+
+def check_driver(probe: Probe, suite: Suite) -> list[Finding]:
+    """Whether the suite's renderer accepts the GPU driver. The sandbox refuses to run with another one."""
+    sandbox, gpus = suite.sandbox, _gpus(probe)
+    if isinstance(gpus, str) or (sandbox.min_driver is None and not sandbox.blocked_drivers):
+        return []
+    driver = gpus[0].driver
+    have = _version(driver)
+    if sandbox.min_driver is not None and have < _version(sandbox.min_driver):
+        problem = f"{driver} is too old: {suite.id} needs {sandbox.min_driver} or newer"
+        return [Finding("driver", "fail", problem, "update the NVIDIA driver")]
+    for blocked in sandbox.blocked_drivers:
+        if _version(blocked.first) <= have < _version(blocked.below):
+            problem = f"{driver} does not work with the renderer of {suite.id}"
+            return [Finding("driver", "fail", problem, f"update the NVIDIA driver to {blocked.below} or newer")]
+    return [Finding("driver", "ok", f"{driver} works with {suite.id}")]
 
 
 def _docker_root(probe: Probe) -> Path | None:
@@ -160,7 +179,9 @@ def check_memory(probe: Probe) -> list[Finding]:
     available = values.get("MemAvailable", 0) / GB
     detail = f"{total:.0f} GB total, {available:.0f} GB available"
     if total < MIN_RAM_GB:
-        return [Finding("memory", "warn", detail, f"Isaac Sim needs about {MIN_RAM_GB} GB of RAM; close other work")]
+        return [
+            Finding("memory", "warn", detail, f"the simulator needs about {MIN_RAM_GB} GB of RAM; close other work")
+        ]
     return [Finding("memory", "ok", detail)]
 
 
@@ -168,7 +189,7 @@ def check_disk(probe: Probe, suite: Suite | None, hub_cache: Path) -> list[Findi
     root = _docker_root(probe)
     image_needed = 0
     if suite is not None and root is not None and not Images(probe.run).present(suite.sandbox.image):
-        image_needed = SANDBOX_IMAGE_GB
+        image_needed = suite.sandbox.image_gb
     bundle_needed = 0.0
     if suite is not None:
         cached = udcli.BenchHub(cache_dir=hub_cache).cached(suite.bundle.benchmark_id)
@@ -232,7 +253,8 @@ def run_checks(
 ) -> list[Finding]:
     probe = probe or Probe()
     cache = hub_cache or udcli.BenchHub().cache_dir
-    findings = [*check_gpu(probe), *check_docker(probe), *check_memory(probe)]
+    drivers = check_driver(probe, suite) if suite is not None else []
+    findings = [*check_gpu(probe), *drivers, *check_docker(probe), *check_memory(probe)]
     docker_ok = all(f.status == "ok" for f in findings if f.check == "docker")
     findings += check_disk(probe, suite, cache)
     findings += check_account(probe)

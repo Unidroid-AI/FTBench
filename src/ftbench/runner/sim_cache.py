@@ -3,7 +3,7 @@
 #
 # SPDX-License-Identifier: BSD-3-Clause
 
-"""Isaac Sim's own caches (cooked collision shapes, shaders, Warp kernels), kept on the host between runs.
+"""The simulator's own caches (collision shapes, shaders, Warp kernels), kept on the host between runs.
 
 The sandbox container is deleted after every run, so without this the first scene of each run builds everything
 again, which takes minutes. Only the sandbox gets these folders; the policy container never does.
@@ -24,12 +24,11 @@ import fcntl
 import hashlib
 import os
 import shutil
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import Literal
 
 from ftbench.catalog.base import BundleHandle
-from ftbench.runner.commands import SIM_CACHE_DIRS
 
 State = Literal["cold", "warm", "off", "busy", "unavailable"]
 """``cold``: empty, this run fills it. ``warm``: filled by an earlier run. The others: the run has no cache."""
@@ -84,8 +83,11 @@ class SimCache:
             os.close(self._lock)
 
 
-def acquire(root: Path, key: str, open_tree: OpenTree) -> SimCache:
-    """Lock the folder ``key`` under ``root`` for this run and say whether an earlier run filled it."""
+def acquire(root: Path, key: str, open_tree: OpenTree, names: Iterable[str]) -> SimCache:
+    """Lock the folder ``key`` under ``root`` for this run and say whether an earlier run filled it.
+
+    ``names`` are the folders inside it, one per cache of the suite's sandbox.
+    """
     path = root / key
     lock = None
     try:
@@ -99,7 +101,7 @@ def acquire(root: Path, key: str, open_tree: OpenTree) -> SimCache:
             _delete(path, open_tree)
         if not warm and shutil.disk_usage(root).free < MIN_FREE:
             raise OSError("too little disk space for a new cache")
-        for name in SIM_CACHE_DIRS:
+        for name in names:
             folder = path / name
             folder.mkdir(parents=True, exist_ok=warm)
             folder.chmod(0o777)  # the sandbox writes here as root with every capability dropped

@@ -45,7 +45,7 @@ class RunSpec:
     limits: Limits = field(default_factory=Limits)
     keep_containers: bool = False
     sim_cache: bool = True
-    """Keep Isaac Sim's caches between runs (:mod:`ftbench.runner.sim_cache`)."""
+    """Keep the simulator's caches between runs (:mod:`ftbench.runner.sim_cache`)."""
     sandbox_env: dict[str, str] = field(default_factory=dict)
     """Extra sandbox variables (e.g. glibc ``MALLOC_*`` tuning). A run that sets any is not leaderboard-eligible."""
 

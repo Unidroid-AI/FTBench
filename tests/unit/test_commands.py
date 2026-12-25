@@ -11,6 +11,7 @@ import dataclasses
 
 import pytest
 
+from ftbench.core.models import ISAAC_SIM_CACHES
 from ftbench.runner import commands
 
 pytestmark = pytest.mark.unit
@@ -90,8 +91,9 @@ def test_sandbox_extra_env_follows_ftbench_own() -> None:
 def test_sim_cache_reaches_the_sandbox_and_never_the_policy() -> None:
     mounts = dataclasses.replace(M, sim_cache="/sim")
     argv = commands.sandbox_cmd(
-        "s1", "sbx", mounts, benchmark_id="b", socket_dir="/run/brain", gpus="all", eval_timeout_s=1, limits=L
-    )
+        "s1", "sbx", mounts, benchmark_id="b", socket_dir="/run/brain", gpus="all", eval_timeout_s=1, limits=L,
+        caches=ISAAC_SIM_CACHES,
+    )  # fmt: skip
     assert argv[argv.index("/o:/out") + 1 :] == [
         "-v", "/sim/kit:/isaac-sim/kit/cache", "-v", "/sim/ov:/root/.cache/ov",
         "-v", "/sim/nvidia:/root/.cache/nvidia", "-v", "/sim/warp:/root/.cache/warp", "-v", "/sim/nv:/root/.nv",

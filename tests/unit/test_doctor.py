@@ -15,7 +15,7 @@ import pytest
 from ftbench import doctor
 from ftbench.catalog import udcli
 from ftbench.core import proc
-from ftbench.core.models import Suite
+from ftbench.core.models import BlockedDrivers, Suite
 from ftbench.doctor import Finding, Gpu, Probe, run_checks
 
 pytestmark = pytest.mark.unit
@@ -115,6 +115,20 @@ def test_gpu_checks(tmp_path: Path, gpus: str | None, status: str, check: str) -
 )
 def test_rt_core_detection_matches_whole_model_names(name: str, rt: bool) -> None:
     assert Gpu(name, "1", 24).has_rt_cores is rt
+
+
+@pytest.mark.parametrize(
+    ("driver", "status"),
+    [("570.211.01", "fail"), ("580.95.05", "ok"), ("595.45.04", "fail"), ("595.58.03", "ok"), ("600.10", "ok")],
+)
+def test_a_suite_names_the_drivers_its_renderer_accepts(tmp_path: Path, suite: Suite, driver: str, status: str) -> None:
+    probe = FakeSystem(tmp_path, gpus=f"NVIDIA L40S, {driver}, 49140").probe()
+    assert doctor.check_driver(probe, suite) == []  # tabletop-v1 names none
+    blocked = BlockedDrivers(first="595.0", below="595.58.03")
+    sandbox = suite.sandbox.model_copy(update={"min_driver": "580.95.05", "blocked_drivers": (blocked,)})
+    (finding,) = doctor.check_driver(probe, suite.model_copy(update={"sandbox": sandbox}))
+    assert (finding.check, finding.status) == ("driver", status)
+    assert (finding.hint is None) is (status == "ok")
 
 
 @pytest.mark.parametrize(

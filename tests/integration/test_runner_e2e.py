@@ -21,7 +21,7 @@ from typing import Any
 import pytest
 
 from ftbench.core import paths
-from ftbench.core.models import ImagePin, RepoPin, Suite, Tier
+from ftbench.core.models import RepoPin, SandboxPin, Suite, Tier
 from ftbench.runner.base import RunOutcome, RunSpec
 from ftbench.runner.commands import Limits
 from ftbench.runner.docker import DockerRunner
@@ -105,7 +105,7 @@ def _run(
     brain = suite.eval_config.brain.model_copy(update={"connect_wait_s": connect_wait_s})
     test_suite = suite.model_copy(
         update={
-            "sandbox": ImagePin.model_construct(image=SANDBOX_IMAGE),
+            "sandbox": SandboxPin.model_construct(image=SANDBOX_IMAGE),
             "eval_config": suite.eval_config.model_copy(update={"brain": brain}),
         }
     )
