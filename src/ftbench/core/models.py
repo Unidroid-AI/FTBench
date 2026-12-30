@@ -30,6 +30,9 @@ BenchmarkId = Annotated[str, StringConstraints(pattern=r"^[a-z0-9][a-z0-9._-]{0,
 SuiteId = Annotated[str, StringConstraints(pattern=r"^[a-z0-9][a-z0-9-]*-v[0-9]+$")]
 TierName = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9-]*$")]
 GitUrl = Annotated[str, StringConstraints(pattern=r"^https://[A-Za-z0-9.-]+/[A-Za-z0-9._/-]+?(\.git)?$")]
+DriverVersion = Annotated[str, StringConstraints(pattern=r"^[0-9]{3}(\.[0-9]+){1,2}$")]
+CacheName = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_-]*$")]
+CacheDir = Annotated[str, StringConstraints(pattern=r"^(/[A-Za-z0-9._-]+)+$")]
 SocketDir = Annotated[str, StringConstraints(pattern=r"^/run/[a-z][a-z0-9_-]*$")]
 
 
@@ -46,8 +49,33 @@ class BundlePin(_Model):
     size_bytes: int = Field(gt=0)
 
 
-class ImagePin(_Model):
+ISAAC_SIM_CACHES = {
+    "kit": "/isaac-sim/kit/cache",  # cooked collision shapes and textures, RTX shaders
+    "ov": "/root/.cache/ov",
+    "nvidia": "/root/.cache/nvidia",  # GL and Vulkan pipelines
+    "warp": "/root/.cache/warp",  # compiled Warp kernels
+    "nv": "/root/.nv",  # CUDA kernels
+}
+
+
+class BlockedDrivers(_Model):
+    """GPU drivers from ``first`` up to, not including, ``below``."""
+
+    first: DriverVersion
+    below: DriverVersion
+
+
+class SandboxPin(_Model):
+    """The simulator image, and what FTBench has to know about it. The defaults describe the Isaac Sim 6.1 image."""
+
     image: ImageRef
+    image_gb: int = Field(default=60, gt=0)
+    """Disk space [GB] to ask for before the image is pulled: its unpacked size and a little more."""
+    caches: dict[CacheName, CacheDir] = Field(default_factory=lambda: dict(ISAAC_SIM_CACHES))
+    """Name -> folder in the image where the simulator keeps a cache worth reusing in the next run."""
+    min_driver: DriverVersion | None = None
+    """Oldest GPU driver the renderer accepts."""
+    blocked_drivers: tuple[BlockedDrivers, ...] = ()
 
 
 class RepoPin(_Model):
@@ -124,6 +152,17 @@ class Tier(_Model):
         return self
 
 
+class ScoreTolerance(_Model):
+    """How far scores of one policy lie apart when the runs differ only by machine or chance."""
+
+    score: float = Field(gt=0, lt=1)
+    provisional: bool = True
+    """Not measured on enough GPU models yet."""
+
+    def __str__(self) -> str:
+        return f"±{self.score:g}" + (" (provisional)" if self.provisional else "")
+
+
 class Suite(_Model):
     """A versioned, fully pinned benchmark. A change to any pin, the scorer or the config is a new version."""
 
@@ -133,11 +172,13 @@ class Suite(_Model):
     description: str = Field(min_length=1)
     robot: str = Field(min_length=1)
     bundle: BundlePin
-    sandbox: ImagePin
+    sandbox: SandboxPin
     evaluator: RepoPin
     task: RepoPin
     scorer: str = Field(min_length=1)
     eval_config: EvalConfig
+    score_tolerance: ScoreTolerance | None = None
+    """For a leaderboard tier. ``None`` when runs of the same policy repeat exactly, or nobody measured it."""
     default_tier: TierName
     tiers: dict[TierName, Tier] = Field(min_length=1)
 
@@ -160,8 +201,19 @@ class Suite(_Model):
         return int(self.id.rsplit("-v", 1)[1])
 
     def sha256(self) -> str:
-        """Digest of the suite's canonical JSON. Results record it, and ``compare`` refuses a mismatch."""
-        canonical = json.dumps(self.model_dump(mode="json", by_alias=True), sort_keys=True, separators=(",", ":"))
+        """Digest of the suite's canonical JSON. Results record it, and ``compare`` refuses a mismatch.
+
+        A field that did not exist when the first suites were published counts only where a suite sets it, so those
+        suites keep their digest.
+        """
+        data = self.model_dump(mode="json", by_alias=True)
+        if self.score_tolerance is None:
+            del data["score_tolerance"]
+        defaults = SandboxPin.model_construct(image="").model_dump(mode="json")
+        for name in ("image_gb", "caches", "min_driver", "blocked_drivers"):
+            if data["sandbox"][name] == defaults[name]:
+                del data["sandbox"][name]
+        canonical = json.dumps(data, sort_keys=True, separators=(",", ":"))
         return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 

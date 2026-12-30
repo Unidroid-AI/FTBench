@@ -16,6 +16,7 @@ from typer.testing import CliRunner
 from conftest import RunFactory, episode_row
 from ftbench.cli import app as cli
 from ftbench.core.errors import EvaluationError, ExitCode, UsageError
+from ftbench.core.models import ScoreTolerance
 from ftbench.report import html, text
 from ftbench.report.compare import compare
 from ftbench.report.run import load_run, summarize
@@ -167,6 +168,14 @@ def test_clear_improvement_gets_a_clear_verdict(make_run: RunFactory) -> None:
     assert c.p_value < 1e-9
     c = compare(load_run(make_run("c", rows_for(high))), load_run(make_run("d", rows_for(low))))
     assert c.verdict.startswith("A scores higher")
+
+
+def test_a_difference_within_the_suites_tolerance_is_not_clear(make_run: RunFactory) -> None:
+    a = load_run(make_run("a", rows_for([[0.10, 0.10]] * 20)))
+    b = load_run(make_run("b", rows_for([[0.12, 0.12]] * 20)))
+    assert compare(a, b).verdict.startswith("B scores higher")
+    assert "±0.03 (provisional)" in compare(a, b, ScoreTolerance(score=0.03)).verdict
+    assert compare(a, b, ScoreTolerance(score=0.01)).verdict.startswith("B scores higher")
 
 
 @pytest.mark.parametrize(

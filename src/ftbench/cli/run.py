@@ -121,10 +121,10 @@ def run_command(
     isolation: str = typer.Option("isolated", "--isolation", help="isolated (no network) or trusted."),
     out: Path | None = typer.Option(None, "--out", help="Folder for run folders (default: ./ftbench-runs)."),
     brain_memory: str = typer.Option(Limits.brain_memory, "--brain-memory", help="Memory cap of the policy."),
-    sandbox_memory: str = typer.Option(Limits.sandbox_memory, "--sandbox-memory", help="Memory cap of Isaac Sim."),
+    sandbox_memory: str = typer.Option(Limits.sandbox_memory, "--sandbox-memory", help="Memory cap of the simulator."),
     keep_containers: bool = typer.Option(False, "--keep-containers", help="Leave the containers for debugging."),
     sim_cache: bool = typer.Option(
-        True, "--sim-cache/--no-sim-cache", help="Keep Isaac Sim's caches between runs, so later runs start faster."
+        True, "--sim-cache/--no-sim-cache", help="Keep the simulator's caches between runs, so later runs start faster."
     ),
     sandbox_env: list[str] = typer.Option(
         [],

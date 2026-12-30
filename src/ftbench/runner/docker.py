@@ -297,7 +297,7 @@ class DockerRunner:
         if not p.spec.sim_cache:
             return sim_cache.SimCache("off")
         key = sim_cache.cache_key(p.sandbox_image_id, p.bundle)
-        return sim_cache.acquire(paths.sim_cache(), key, self._open_tree(p))
+        return sim_cache.acquire(paths.sim_cache(), key, self._open_tree(p), p.spec.suite.sandbox.caches)
 
     def _evaluate(
         self,
@@ -367,6 +367,7 @@ class DockerRunner:
                     gpus=spec.gpus,
                     eval_timeout_s=spec.tier.timeout_s,
                     limits=spec.limits,
+                    caches=suite.sandbox.caches,
                     env=spec.sandbox_env,
                 ),
                 on_line,
@@ -565,7 +566,9 @@ def _sandbox_status(out: Path) -> dict[str, Any]:
 
 def _cache_is_good(outcome: RunOutcome, cache: sim_cache.SimCache, out: Path) -> bool:
     """Whether the simulator ended on its own, so that nothing it wrote to its caches is cut off."""
-    if outcome.status == "setup_failed":  # Isaac Sim never ran: a filled cache is still good, an empty one still empty
+    if (
+        outcome.status == "setup_failed"
+    ):  # the simulator never ran: a filled cache is still good, an empty one still empty
         return cache.state == "warm"
     ended = _sandbox_status(out)
     return outcome.status != "evaluation_failed" and bool(ended) and ended.get("exit_code") != SANDBOX_TIMEOUT_EXIT

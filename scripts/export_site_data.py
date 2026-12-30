@@ -32,7 +32,7 @@ from ftbench import RESULT_SCHEMA, SUITE_SCHEMA, __version__
 from ftbench.cli.app import app
 from ftbench.core.errors import ExitCode, FTBenchError
 from ftbench.core.models import Result, Suite
-from ftbench.leaderboard import ENTRY_SCHEMA, VERIFY_TOLERANCE, Entry, Row, entry_json, load_board
+from ftbench.leaderboard import ENTRY_SCHEMA, VERIFY_TOLERANCE, Entry, Row, entry_json, load_board, verify_tolerance
 from ftbench.policy.presets import builtin_presets, load_preset
 from ftbench.report.stats import Interval, wilson
 from ftbench.report.theme import TOKENS, css_variables
@@ -89,6 +89,7 @@ def suite_data(suite: Suite) -> dict[str, Any]:
     return {
         **suite.model_dump(mode="json", by_alias=True),
         "suite_sha256": suite.sha256(),
+        "verify_tolerance": verify_tolerance(suite),
         "table": tasks.table.model_dump() if tasks else None,
         "tasks": [t.model_dump(exclude_none=True) for t in tasks.tasks] if tasks else [],
     }

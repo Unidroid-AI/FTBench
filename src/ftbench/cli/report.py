@@ -16,9 +16,11 @@ import typer
 
 from ftbench.cli._console import console, print_json
 from ftbench.core.errors import UsageError
+from ftbench.core.models import ScoreTolerance
 from ftbench.report import html, text
 from ftbench.report.compare import compare
 from ftbench.report.run import load_run, summarize
+from ftbench.suites.registry import Registry
 
 FORMATS = ("text", "html", "md", "json")
 
@@ -86,6 +88,15 @@ def _slug(path: Path) -> str:
     return re.sub(r"[^A-Za-z0-9._-]+", "-", path.name)[-60:]
 
 
+def _tolerance(suite_id: str, tier: str) -> ScoreTolerance | None:
+    """The score tolerance of a registered suite. It holds for full-length episodes only."""
+    try:
+        suite = Registry().get_id(suite_id).suite
+    except UsageError:
+        return None
+    return suite.score_tolerance if tier in suite.tiers and suite.tiers[tier].leaderboard else None
+
+
 def compare_command(
     run_a: Path = typer.Argument(..., help="Baseline run folder (A)."),
     run_b: Path = typer.Argument(..., help="Run folder to compare against it (B)."),
@@ -96,7 +107,7 @@ def compare_command(
     """Compare two runs of the same suite tier episode by episode (B - A, paired)."""
     fmt = _format(fmt)
     a, b = load_run(run_a), load_run(run_b)
-    comparison = compare(a, b)
+    comparison = compare(a, b, _tolerance(a.result.suite.id, a.result.suite.tier))
     if fmt == "json":
         if out is None:
             print_json(text.compare_json(comparison))

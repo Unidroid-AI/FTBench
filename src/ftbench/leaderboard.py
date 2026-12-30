@@ -32,7 +32,8 @@ from ftbench.suites.tasklist import TaskList, load_tasks
 
 ENTRY_SCHEMA = "ftbench.entry/1"
 VERIFY_TOLERANCE = 0.02
-"""A maintainer's re-run confirms an entry when its score is at most this far from the submitted one."""
+"""A maintainer's re-run confirms an entry when its score is at most this far from the submitted one, unless the suite
+names a larger tolerance."""
 SCORE_TOLERANCE = 1e-6
 MAX_ENTRY_BYTES = 1024 * 1024
 
@@ -185,6 +186,11 @@ def _count_problems(entry: Entry, tasks: TaskList) -> list[str]:
     return problems
 
 
+def verify_tolerance(suite: Suite) -> float:
+    """How far a maintainer's re-run may lie from the submitted score."""
+    return max(VERIFY_TOLERANCE, suite.score_tolerance.score if suite.score_tolerance else 0.0)
+
+
 def problems_of(entry: Entry, registry: Registry) -> list[str]:
     """Why ``entry`` cannot be published; empty when it can."""
     try:
@@ -195,9 +201,10 @@ def problems_of(entry: Entry, registry: Registry) -> list[str]:
     if tasks is None:
         return [f"suite {suite.id} has no leaderboard"]
     problems = _pin_problems(entry.result, suite) + _count_problems(entry, tasks)
-    if entry.verified is not None and abs(entry.verified.score - entry.result.score) > VERIFY_TOLERANCE + 1e-9:
+    tolerance = verify_tolerance(suite)
+    if entry.verified is not None and abs(entry.verified.score - entry.result.score) > tolerance + 1e-9:
         problems.append(
-            f"the verification run scored {entry.verified.score:.3f}, more than {VERIFY_TOLERANCE} away from "
+            f"the verification run scored {entry.verified.score:.3f}, more than {tolerance:g} away from "
             f"{entry.result.score:.3f}"
         )
     return problems

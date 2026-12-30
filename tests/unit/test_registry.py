@@ -13,6 +13,7 @@ import pytest
 import yaml
 
 from ftbench.core.errors import SetupError, UsageError
+from ftbench.core.models import ScoreTolerance
 from ftbench.suites.registry import DEFAULT_SUITE, Registry
 
 pytestmark = pytest.mark.unit
@@ -92,3 +93,13 @@ def test_broken_plugin_names_itself() -> None:
 
     with pytest.raises(SetupError, match=r"'broken' .* boom"):
         Registry(entry_points=[FakeEntryPoint("broken", broken)])  # type: ignore[list-item]
+
+
+def test_a_published_suite_keeps_its_digest() -> None:
+    """Results and leaderboard entries name it. A new suite field must not change it: see ``Suite.sha256``."""
+    suite = Registry(entry_points=[]).get_id("tabletop-v1").suite
+    assert suite.sha256() == "baee65d28f26f71b278f2f9b85cf3578c23c809223c7708c89ede2a0cd01041b"
+    newer = suite.model_copy(update={"score_tolerance": ScoreTolerance(score=0.03)})
+    assert newer.sha256() != suite.sha256()
+    driver = suite.model_copy(update={"sandbox": suite.sandbox.model_copy(update={"min_driver": "580.95.05"})})
+    assert driver.sha256() != suite.sha256()

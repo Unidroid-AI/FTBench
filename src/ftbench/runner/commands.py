@@ -10,8 +10,8 @@ runs here runs the same way in a Unidroid challenge:
 
 * the **brain** (your policy) runs with no network, a read-only root, all capabilities dropped and memory and
   process caps. It sees only the policy folder (read-only), a cache and the socket directory;
-* the **sandbox** (Isaac Sim + isaac-eval) gets the pinned bundle, evaluator and task read-only, the eval config,
-  an output folder and the socket directory. It may also get a folder that keeps Isaac Sim's caches between runs.
+* the **sandbox** (the simulator + isaac-eval) gets the pinned bundle, evaluator and task read-only, the eval config,
+  an output folder and the socket directory. It may also get a folder that keeps the simulator's caches between runs.
 """
 
 from __future__ import annotations
@@ -47,17 +47,7 @@ class Mounts:
     evaluator: str
     task: str
     sim_cache: str | None = None
-    """Holds one folder per entry of :data:`SIM_CACHE_DIRS`. Only the sandbox gets it."""
-
-
-SIM_CACHE_DIRS = {
-    "kit": "/isaac-sim/kit/cache",  # cooked collision shapes and textures, RTX shaders
-    "ov": "/root/.cache/ov",
-    "nvidia": "/root/.cache/nvidia",  # GL and Vulkan pipelines
-    "warp": "/root/.cache/warp",  # compiled Warp kernels
-    "nv": "/root/.nv",  # CUDA kernels
-}
-"""Folder in ``Mounts.sim_cache`` -> where Isaac Sim keeps that cache in the sandbox image."""
+    """Holds one folder per entry of the suite's ``sandbox.caches``. Only the sandbox gets it."""
 
 
 def _gpu_flags(gpus: str) -> list[str]:
@@ -125,17 +115,20 @@ def sandbox_cmd(
     gpus: str,
     eval_timeout_s: int,
     limits: Limits,
+    caches: Mapping[str, str] | None = None,
     network: str = "bridge",
     env: Mapping[str, str] | None = None,
 ) -> list[str]:
     """Run the sandbox attached (its output is the run's live log). Its entrypoint runs isaac-eval.
 
-    The sandbox has a network (``bridge``) because Isaac Sim fetches a few assets by URL. The policy never does.
+    The sandbox has a network (``bridge``) because Isaac Sim, in tabletop-v1, fetches a few assets by URL. The policy
+    never does.
+    ``caches`` maps each folder in ``Mounts.sim_cache`` to its place in the image (the suite's ``sandbox.caches``).
     ``env`` adds variables (``ftbench run --sandbox-env``) after FTBench's own.
     """
     extra = [part for key, value in (env or {}).items() for part in ("-e", f"{key}={value}")]
-    caches = SIM_CACHE_DIRS.items() if mounts.sim_cache else ()
-    cache_mounts = [part for name, target in caches for part in ("-v", f"{mounts.sim_cache}/{name}:{target}")]
+    kept = (caches or {}).items() if mounts.sim_cache else ()
+    cache_mounts = [part for name, target in kept for part in ("-v", f"{mounts.sim_cache}/{name}:{target}")]
     return [
         "docker", "run", "--rm", "--name", name, "--network", network,
         *_gpu_flags(gpus),
