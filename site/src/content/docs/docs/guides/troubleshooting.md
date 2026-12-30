@@ -4,7 +4,7 @@ description: Common problems and where to look.
 ---
 
 Start with `ftbench doctor`. Every error names its cause and a fix, and the
-[exit code](/FTBench/docs/reference/exit-codes/) says whose problem it is.
+[exit code](/ftbench/docs/reference/exit-codes/) says whose problem it is.
 
 ## Where the logs are
 
@@ -30,9 +30,9 @@ the run) and `outcome.json` (the reason for a failure). `ftbench run --verbose` 
 | The GPU has no RT cores | Use an RTX GPU. There is no workaround |
 | Out of GPU memory | The simulator and the policy share the GPU. Free it, or use a smaller policy |
 | A container is killed | It reached its cap: see `--brain-memory` and `--sandbox-memory`. Keep the total below your free memory. Loading a model can need far more than running it: our pi0.5 policy peaked at about 12 GB, then settled at about 5 GB |
-| The start seems stuck | The first run on a benchmark takes 5 to 15 minutes to start, because it fills [the simulator's cache](/FTBench/docs/reference/files/#the-simulators-cache). `--verbose` shows progress |
+| The start seems stuck | The first run on a benchmark takes 5 to 15 minutes to start, because it fills [the simulator's cache](/ftbench/docs/reference/files/#the-simulators-cache). `--verbose` shows progress |
 
 ## Downloads
 
 A sha256 mismatch means that the file is not the one the suite pins. FTBench does not use it. Run `ftbench pull` again; if
-it happens twice, please [open an issue](https://github.com/Unidroid-AI/FTBench/issues).
+it happens twice, please [open an issue](https://github.com/Unidroid-AI/ftbench/issues).

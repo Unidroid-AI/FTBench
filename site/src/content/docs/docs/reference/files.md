@@ -22,9 +22,9 @@ description: Run folders, caches, environment variables and schemas.
 
 | File | Schema |
 |---|---|
-| `ftbench-result.json` | [result-v1.json](/FTBench/schemas/result-v1.json) |
-| A suite file | [suite-v1.json](/FTBench/schemas/suite-v1.json) |
-| A leaderboard entry | [entry-v1.json](/FTBench/schemas/entry-v1.json) |
+| `ftbench-result.json` | [result-v1.json](/ftbench/schemas/result-v1.json) |
+| A suite file | [suite-v1.json](/ftbench/schemas/suite-v1.json) |
+| A leaderboard entry | [entry-v1.json](/ftbench/schemas/entry-v1.json) |
 
 ## Folders and environment variables
 

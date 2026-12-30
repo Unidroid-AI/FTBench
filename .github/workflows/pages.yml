@@ -1,6 +1,6 @@
 name: pages
 
-# Publishes https://unidroid-ai.github.io/FTBench/. Needs Settings > Pages > Source: GitHub Actions.
+# Publishes https://unidroid-ai.github.io/ftbench/. Needs Settings > Pages > Source: GitHub Actions.
 on:
   push:
     branches: [main]

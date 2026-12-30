@@ -6,8 +6,8 @@
 
 Isolated, reproducible Isaac Lab evaluation with confidence intervals and per-skill breakdowns.
 
-[Website](https://unidroid-ai.github.io/FTBench/) · [Docs](https://unidroid-ai.github.io/FTBench/docs/) ·
-[Leaderboard](https://unidroid-ai.github.io/FTBench/leaderboard/) · by [Unidroid](https://unidroid.ai)
+[Website](https://unidroid-ai.github.io/ftbench/) · [Docs](https://unidroid-ai.github.io/ftbench/docs/) ·
+[Leaderboard](https://unidroid-ai.github.io/ftbench/leaderboard/) · by [Unidroid](https://unidroid.ai)
 
 ![License](https://img.shields.io/badge/license-BSD--3--Clause-blue)
 ![Python](https://img.shields.io/badge/python-3.11%2B-green)
@@ -40,7 +40,7 @@ ftbench login                  # free API key from https://unidroid.ai/account?t
 # A policy that holds the arm still, and an image to run it in. Replace act() in my_policy/brain/policy.py with yours.
 ftbench policy init ./my_policy --template blank
 docker build --target slim -t ftbench/brain-python:slim \
-  "https://github.com/Unidroid-AI/FTBench.git#main:images/brain-python"
+  "https://github.com/Unidroid-AI/ftbench.git#main:images/brain-python"
 
 ftbench run tabletop-v1 --policy ./my_policy --brain-image ftbench/brain-python:slim --report
 ```
@@ -74,7 +74,7 @@ interval, per-axis breakdown, provenance), the raw isaac-eval outputs, `outcome.
 The policy container has no network, a read-only root and no capabilities; `--isolation trusted` lifts that for
 policies that call a remote server, and marks the result as not leaderboard-eligible.
 
-Bring your own policy, or use a ready one ([docs/policies.md](https://github.com/Unidroid-AI/FTBench/blob/main/docs/policies.md) has the observation and action
+Bring your own policy, or use a ready one ([docs/policies.md](https://github.com/Unidroid-AI/ftbench/blob/main/docs/policies.md) has the observation and action
 interface, the templates and the image):
 
 ```bash
@@ -141,9 +141,9 @@ npm run dev           # or: build, check, links, lighthouse
 
 After a new suite version, `python scripts/export_tasks.py <suite>` writes its task list from the bundle.
 
-See [CONTRIBUTING.md](https://github.com/Unidroid-AI/FTBench/blob/main/CONTRIBUTING.md) and [DESIGN.md](https://github.com/Unidroid-AI/FTBench/blob/main/DESIGN.md).
+See [CONTRIBUTING.md](https://github.com/Unidroid-AI/ftbench/blob/main/CONTRIBUTING.md) and [DESIGN.md](https://github.com/Unidroid-AI/ftbench/blob/main/DESIGN.md).
 
 ## License
 
-[BSD-3-Clause](https://github.com/Unidroid-AI/FTBench/blob/main/LICENSE). Benchmark bundles are downloaded from Unidroid BenchHub under their own terms; FTBench
+[BSD-3-Clause](https://github.com/Unidroid-AI/ftbench/blob/main/LICENSE). Benchmark bundles are downloaded from Unidroid BenchHub under their own terms; FTBench
 does not redistribute them.

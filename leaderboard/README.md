@@ -8,4 +8,4 @@ which recomputes the score, intervals and axes from the per-task counts and comp
 - A maintainer re-runs the same image and policy and adds the `verified` block. The re-run must score within 0.02.
 - A new suite version gets its own folder; old boards stay.
 
-See https://unidroid-ai.github.io/FTBench/submit/.
+See https://unidroid-ai.github.io/ftbench/submit/.

@@ -14,7 +14,7 @@ FROM python:3.12-slim@sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0
 ARG BRAIN_COMM_COMMIT=b08ec48324b5d9e8de86c1ccca62b7b38d0e9d8b
 ARG BRAIN_COMM_PROTOCOL=1.0
 LABEL org.opencontainers.image.title="ftbench-brain-minimal" \
-      org.opencontainers.image.source="https://github.com/Unidroid-AI/FTBench" \
+      org.opencontainers.image.source="https://github.com/Unidroid-AI/ftbench" \
       org.opencontainers.image.licenses="BSD-3-Clause" \
       ai.unidroid.brain-comm.commit="${BRAIN_COMM_COMMIT}" \
       ai.unidroid.brain-comm.protocol="${BRAIN_COMM_PROTOCOL}"

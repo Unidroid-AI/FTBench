@@ -441,7 +441,7 @@ def export(site: Path, board_root: Path, *, sample: bool = False) -> dict[str, A
     for name, model in (("result-v1", Result), ("suite-v1", Suite), ("entry-v1", Entry)):
         schema = {
             "$schema": "https://json-schema.org/draft/2020-12/schema",
-            "$id": f"https://unidroid-ai.github.io/FTBench/schemas/{name}.json",
+            "$id": f"https://unidroid-ai.github.io/ftbench/schemas/{name}.json",
             **model.model_json_schema(by_alias=True),
         }
         write(site / "public" / "schemas" / f"{name}.json", json.dumps(schema, indent=2) + "\n")

@@ -2,7 +2,7 @@ import { defineConfig } from "astro/config";
 import starlight from "@astrojs/starlight";
 
 const site = "https://unidroid-ai.github.io";
-const base = "/FTBench";
+const base = "/ftbench";
 
 export default defineConfig({
   site,

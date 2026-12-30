@@ -20,5 +20,5 @@ repeated run can give a slightly different score.
 
 ## Reproduce a leaderboard entry
 
-Open the entry on the [leaderboard](/FTBench/leaderboard/), get its policy folder from the code link, and run the command
+Open the entry on the [leaderboard](/ftbench/leaderboard/), get its policy folder from the code link, and run the command
 shown there. Then compare the policy sha256 in your report with the one on the board.
