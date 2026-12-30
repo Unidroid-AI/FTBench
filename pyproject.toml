@@ -57,10 +57,10 @@ dev = [
 ftbench = "ftbench.cli.app:main"
 
 [project.urls]
-Homepage = "https://unidroid-ai.github.io/FTBench/"
-Documentation = "https://unidroid-ai.github.io/FTBench/docs/"
-Source = "https://github.com/Unidroid-AI/FTBench"
-Issues = "https://github.com/Unidroid-AI/FTBench/issues"
+Homepage = "https://unidroid-ai.github.io/ftbench/"
+Documentation = "https://unidroid-ai.github.io/ftbench/docs/"
+Source = "https://github.com/Unidroid-AI/ftbench"
+Issues = "https://github.com/Unidroid-AI/ftbench/issues"
 
 [tool.hatch.version]
 path = "src/ftbench/__init__.py"
@@ -127,7 +127,7 @@ package_dir = "src"
 directory = "changelog.d"
 filename = "CHANGELOG.md"
 title_format = "## {version} ({project_date})"
-issue_format = "[#{issue}](https://github.com/Unidroid-AI/FTBench/issues/{issue})"
+issue_format = "[#{issue}](https://github.com/Unidroid-AI/ftbench/issues/{issue})"
 
 [[tool.towncrier.type]]
 directory = "added"

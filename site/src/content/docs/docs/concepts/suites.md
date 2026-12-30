@@ -31,5 +31,5 @@ A tier is a run size, named after a colon: `tabletop-v1:smoke`.
 ## Your own suite
 
 `ftbench run ./my-suite.yaml` accepts a suite file by path. The format is described by the
-[suite schema](/FTBench/schemas/suite-v1.json). A Python package can also register suites through the `ftbench.suites`
+[suite schema](/ftbench/schemas/suite-v1.json). A Python package can also register suites through the `ftbench.suites`
 entry-point group. Only built-in suites have a leaderboard.

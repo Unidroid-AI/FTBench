@@ -11,7 +11,7 @@ const BUDGET = 0.95;
 
 const server = await preview({ root: new URL("..", import.meta.url).pathname, logLevel: "error", server: { host: "127.0.0.1", port: 8793 } });
 const chrome = await launch({ chromeFlags: ["--headless=new", ...(process.env.CI ? ["--no-sandbox"] : [])] });
-const measure = (page, config) => lighthouse(`http://127.0.0.1:${server.port}/FTBench/${page}`, { port: chrome.port, onlyCategories: CATEGORIES, logLevel: "silent" }, config);
+const measure = (page, config) => lighthouse(`http://127.0.0.1:${server.port}/ftbench/${page}`, { port: chrome.port, onlyCategories: CATEGORIES, logLevel: "silent" }, config);
 const lowest = (run) => Math.min(...CATEGORIES.map((c) => run.lhr.categories[c].score));
 let failed = false;
 try {

@@ -3,7 +3,7 @@ title: Submit to the leaderboard
 description: The entry file, the checks and common refusals.
 ---
 
-The steps are on the [Submit](/FTBench/submit/) page. This guide covers what gets checked.
+The steps are on the [Submit](/ftbench/submit/) page. This guide covers what gets checked.
 
 ```bash
 ftbench submit ftbench-runs/<run> --name "My policy" --organization "My lab"

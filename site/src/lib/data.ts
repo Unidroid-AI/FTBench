@@ -49,7 +49,7 @@ interface SiteData {
 export const data = raw as unknown as SiteData;
 /** The newest suite: the one the home page and the guides talk about. */
 export const flagship = data.suites[data.suites.length - 1];
-export const GITHUB = "https://github.com/Unidroid-AI/FTBench";
+export const GITHUB = "https://github.com/Unidroid-AI/ftbench";
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 /** The pages in the header, in order. */
@@ -59,7 +59,7 @@ export const NAV: [string, string][] = [
   ["docs/", "Docs"],
   ["methodology/", "Methodology"],
 ];
-/** A link inside the site: href("leaderboard/") -> /FTBench/leaderboard/. */
+/** A link inside the site: href("leaderboard/") -> /ftbench/leaderboard/. */
 export const href = (path = "") => `${base}/${path}`;
 
 export const words = (slug: string) => slug.replaceAll("_", " ");

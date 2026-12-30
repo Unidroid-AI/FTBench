@@ -61,7 +61,7 @@ def submit_command(
     console.print(f"[green]✓[/green] wrote {path}", soft_wrap=True, highlight=False)
     console.print(
         "[dim]next:[/dim] open a pull request that adds this one file to "
-        "https://github.com/Unidroid-AI/FTBench. It is listed as self-reported until a maintainer re-runs it.",
+        "https://github.com/Unidroid-AI/ftbench. It is listed as self-reported until a maintainer re-runs it.",
         soft_wrap=True,
         highlight=False,
     )

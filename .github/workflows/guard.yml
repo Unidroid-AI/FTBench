@@ -19,7 +19,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          SITE: https://unidroid-ai.github.io/FTBench/
+          SITE: https://unidroid-ai.github.io/ftbench/
           CHECKS: '["integration","leaderboard","leaderboard-scope","lint","test (3.11)","test (3.12)","test (3.13)"]'
         run: |
           failed=0

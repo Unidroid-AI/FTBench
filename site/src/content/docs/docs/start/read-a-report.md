@@ -30,4 +30,4 @@ into a difference: a level with 24 episodes has an interval of up to 40 points.
 The digests and commits of everything that ran, the GPU and driver, and whether the run can go on the leaderboard. If it
 cannot, the report says why.
 
-The formulas are on the [Methodology](/FTBench/methodology/) page.
+The formulas are on the [Methodology](/ftbench/methodology/) page.

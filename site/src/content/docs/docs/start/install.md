@@ -33,8 +33,8 @@ uv tool install --python 3.12 ftbench
 To work on FTBench itself, install it from a clone with [uv](https://docs.astral.sh/uv/):
 
 ```bash
-git clone https://github.com/Unidroid-AI/FTBench
-cd FTBench
+git clone https://github.com/Unidroid-AI/ftbench
+cd ftbench
 uv sync
 source .venv/bin/activate
 ```

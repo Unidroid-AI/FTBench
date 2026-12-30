@@ -36,7 +36,7 @@ uv run pre-commit install
 4. Upload those same files to PyPI by hand. A version can never be uploaded twice.
 
    ```bash
-   gh release download vX.Y.Z --repo Unidroid-AI/FTBench --dir release-X.Y.Z
+   gh release download vX.Y.Z --repo Unidroid-AI/ftbench --dir release-X.Y.Z
    uvx twine check --strict release-X.Y.Z/*
    uvx twine upload release-X.Y.Z/*
    ```

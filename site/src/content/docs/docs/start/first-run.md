@@ -11,7 +11,7 @@ policy should beat.
 ```bash
 ftbench policy init ./my_policy --template blank
 docker build --target slim -t ftbench/brain-python:slim \
-  "https://github.com/Unidroid-AI/FTBench.git#main:images/brain-python"
+  "https://github.com/Unidroid-AI/ftbench.git#main:images/brain-python"
 ```
 
 The second command builds the small image the policy runs in. From a clone, use `images/brain-python` as the last argument.
@@ -36,7 +36,7 @@ ftbench run tabletop-v1:smoke --policy ./my_policy \
 
 The `smoke` tier plays every task once, with episodes cut to 48 steps. On our RTX A6000 it took 18 minutes the first
 time, most of it building scenes, and 7 minutes after that, because FTBench keeps
-[the simulator's cache](/FTBench/docs/reference/files/#the-simulators-cache). The run ends with a summary and a folder
+[the simulator's cache](/ftbench/docs/reference/files/#the-simulators-cache). The run ends with a summary and a folder
 under `./ftbench-runs/`.
 
 :::note
