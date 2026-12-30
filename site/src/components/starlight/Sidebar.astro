@@ -1,0 +1,7 @@
+---
+// The search box sits above the docs' own menu. On phones both are behind the menu button.
+import Default from "@astrojs/starlight/components/Sidebar.astro";
+import Search from "@astrojs/starlight/components/Search.astro";
+---
+<div class="docs-search"><Search /></div>
+<Default><slot /></Default>

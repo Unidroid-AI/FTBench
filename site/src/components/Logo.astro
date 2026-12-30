@@ -1,0 +1,11 @@
+---
+/** The Unidroid pinwheel. The word next to it names the site, so the mark itself is decoration. */
+interface Props { size?: number }
+const { size = 26 } = Astro.props;
+const blade = "M56 28H124L156 56L124 84H56a28 28 0 0 1 0-56Z";
+const colours = [["#22D3EE", "#3B82F6"], ["#3B82F6", "#6366F1"], ["#6366F1", "#8B5CF6"], ["#F59E0B", "#FB923C"]];
+---
+<svg width={size} height={size} viewBox="0 0 200 200" aria-hidden="true">
+  <defs>{colours.map(([from, to], i) => <linearGradient id={`blade-${i}`} x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color={from} /><stop offset="1" stop-color={to} /></linearGradient>)}</defs>
+  <g transform="translate(-28 -28)">{colours.map((_, i) => <path d={blade} fill={`url(#blade-${i})`} transform={`rotate(${i * 90} 128 128)`} />)}</g>
+</svg>

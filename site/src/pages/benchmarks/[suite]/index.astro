@@ -1,0 +1,145 @@
+---
+import Base from "../../../layouts/Base.astro";
+import CodeBlock from "../../../components/CodeBlock.astro";
+import Diagram from "../../../components/Diagram.astro";
+import Legend from "../../../components/Legend.astro";
+import Squares from "../../../components/Squares.astro";
+import { boardTier, capital, data, href, short, spoken, tally, taskHref, taskNumber, type Suite } from "../../../lib/data";
+export const getStaticPaths = () => data.suites.map((suite) => ({ params: { suite: suite.id }, props: { suite } }));
+interface Props { suite: Suite }
+const { suite } = Astro.props;
+const { facts, tasks } = suite;
+const n = tasks.length, count = spoken(n);
+const [board] = boardTier(suite);
+const families = tally(tasks, (t) => t.family), scenes = tally(tasks, (t) => t.tags.scene);
+
+/** Neutral tones: orange and blue mean "to be moved" and "container" on this page. */
+const TONES = ["full", "half", "hollow"];
+const mix = (axis: string, levels: [string, string][]): [number, string, string][] =>
+  levels.map(([level, text]): [number, string] => [tasks.filter((t) => t.tags[axis] === level).length, text]).filter(([k]) => k > 0).map(([k, text], i) => [k, TONES[i % 3], text]);
+const mixes: [string, [number, string, string][]][] = [
+  ["How many things to do", mix("horizon", [["single", "one thing"], ["multi", "two things"], ["many", "three or more, or in order"]])],
+  ["How much clutter", mix("clutter", [["sparse", "sparse: up to 3 extra objects"], ["medium", "medium: 4 to 9"], ["dense", "dense: 10 or more"]])],
+  ["Which skill", mix("skill", [["other", "lift, reorient, centre and so on"], ["container", "into or out of a container"], ["place_on", "place on something"]])],
+];
+const minutes = (tier: string) => (facts.run_minutes[tier] ? `${facts.run_minutes[tier].join(" to ")} min` : "");
+const tree = (pin: { repo: string; commit: string }) => `${pin.repo}/tree/${pin.commit}`;
+const pins: { name: string; value: string; full: string; link?: string }[] = [
+  { name: "Task bundle", value: short(suite.bundle.sha256), full: suite.bundle.sha256 },
+  { name: "Simulator image", value: short(suite.sandbox.image), full: suite.sandbox.image },
+  { name: "Evaluator commit", value: short(suite.evaluator.commit), full: suite.evaluator.commit, link: tree(suite.evaluator) },
+  { name: "Task code commit", value: short(suite.task.commit), full: suite.task.commit, link: tree(suite.task) },
+  { name: "Scorer", value: suite.scorer, full: suite.scorer },
+  { name: "Suite file", value: short(suite.suite_sha256), full: suite.suite_sha256 },
+];
+---
+<Base title={`${suite.title} | FTBench`} card={suite.id} description={`${n} language-conditioned manipulation tasks: every instruction and start layout, the tiers and the pins.`}>
+  <div class="wrap page-head">
+    <h1>{suite.title}</h1>
+    <p class="lede">{facts.lede}</p>
+    <div class="run"><CodeBlock label="Run this suite" lines={[`ftbench run ${suite.id}:${board} \\\n  --policy-preset pi0.5-droid --brain-memory 22g --report`]} /></div>
+  </div>
+
+  <section class="wrap section" aria-labelledby="tasks">
+    <h2 id="tasks">The tasks</h2>
+    <div class="filters">
+      <div class="pills" role="group" aria-label="Filter by type" data-key="family">
+        <button class="pill" type="button" aria-pressed="true" data-value="">All <span>{n}</span></button>
+        {families.map(([family, k]) => <button class="pill" type="button" aria-pressed="false" data-value={family}>{family} <span>{k}</span></button>)}
+      </div>
+      <div class="pills" role="group" aria-label="Filter by scene" data-key="scene">
+        <button class="pill" type="button" aria-pressed="true" data-value="">{scenes.length === 2 ? "Both" : "All"} scenes</button>
+        {scenes.map(([scene, k]) => <button class="pill" type="button" aria-pressed="false" data-value={scene}>{facts.scenes[scene]} <span>{k}</span></button>)}
+      </div>
+    </div>
+    <Legend />
+    <p class="sr" id="shown" role="status"></p>
+    <ul class="gallery first">{tasks.map((task) => (
+      <li data-family={task.family} data-scene={task.tags.scene}><a href={taskHref(suite, task)}>
+        <Diagram task={task} table={suite.table!} />
+        <span class="instruction">{task.instruction}</span><span class="about">Task {taskNumber(task)}, {task.family.toLowerCase()}</span>
+      </a></li>))}</ul>
+    <p class="none" hidden>No task has this type in this scene.</p>
+    <button class="btn" id="all" type="button" hidden>Show all {n} tasks</button>
+  </section>
+
+  <section class="wrap section" aria-labelledby="mix">
+    <h2 id="mix">What the {count} ask for</h2>
+    <div class="mixes">{mixes.map(([title, groups]) => <div><h3>{title}</h3><Squares label={title} columns={30} groups={groups} /></div>)}</div>
+  </section>
+
+  <section class="wrap section"><div class="pair">
+    <div>
+      <h2>{capital(spoken(Object.keys(suite.tiers).length))} tiers</h2>
+      <table class="table"><thead><tr><th scope="col">Tier</th><th scope="col">Episodes</th><th scope="col">Steps each</th><th scope="col">Run time</th><th scope="col">Counts</th></tr></thead>
+        <tbody>{Object.entries(suite.tiers).map(([name, tier]) => <tr><th scope="row">{capital(name)}</th><td>{n * tier.num_episodes}</td><td>{tier.max_episode_steps ?? suite.eval_config.max_episode_steps}</td><td>{minutes(name)}</td><td>{tier.leaderboard ? "Yes" : "No"}</td></tr>)}</tbody></table>
+      <p class="quiet">Only the {board} tier counts for the <a href={href(`leaderboard/#${suite.id}`)}>leaderboard</a>. The smoke tier only checks that a policy runs from start to finish, and its score cannot be compared with a full one. Times are from one {facts.run_gpu}.</p>
+    </div>
+    <div>
+      <h2>What is pinned</h2>
+      <dl class="facts pins">{pins.map((pin) => <div><dt>{pin.name}</dt><dd class="mono">{pin.link ? <a href={pin.link}>{pin.value}</a> : <span>{pin.value}</span>}<button class="btn small copy" type="button" data-copy={pin.full} aria-label={`Copy the full ${pin.name.toLowerCase()}`}>Copy</button></dd></div>)}</dl>
+    </div>
+  </div></section>
+</Base>
+<style>
+  .run { max-width: 860px; margin-top: 32px; }
+  .filters { display: grid; gap: 12px; margin: 26px 0 28px; }
+  .gallery { list-style: none; margin: 32px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr)); gap: 48px 32px; }
+  .gallery li { content-visibility: auto; contain-intrinsic-size: auto 300px; }
+  .gallery a { display: flex; flex-direction: column; gap: 14px; }
+  .gallery a:hover { text-decoration: none; }
+  .gallery a:hover .instruction { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+  .gallery .instruction { font-size: 21px; line-height: 1.25; }
+  .about { font-size: 15px; color: var(--text-3); }
+  /* A first look at the suite: the button shows the rest. Without scripts, every task is there. */
+  :global(.js) .gallery.first li:nth-child(n + 13) { display: none; }
+  #all { margin-top: 44px; }
+  .mixes { display: flex; flex-direction: column; gap: 44px; margin-top: 36px; }
+  .mixes h3 { margin-bottom: 14px; }
+  .mixes :global(.keys) { margin-top: 14px; color: var(--text-2); }
+  .mixes :global(.keys b) { min-width: 0; color: var(--text-1); }
+  .pair .table, .pins { margin-top: 22px; }
+  .pair .quiet { margin-top: 18px; }
+  .pins > div { align-items: center; padding: 10px 0; }
+  .pins dd { display: flex; align-items: center; gap: 14px; }
+  @media (max-width: 760px) {
+    :global(.js) .gallery.first li:nth-child(n + 7) { display: none; }
+    #all { width: 100%; justify-content: center; }
+    .mixes :global(.squares) { --columns: 20 !important; }
+    .pair .table { font-size: 16px; }
+    .pair .table :is(th, td) { padding-right: 8px; }
+  }
+</style>
+<script>
+  const gallery = document.querySelector<HTMLElement>(".gallery")!;
+  const items = [...gallery.querySelectorAll<HTMLElement>("li")];
+  const all = document.getElementById("all") as HTMLButtonElement;
+  const active: Record<string, string> = {};
+  let first = true;
+  const show = () => {
+    const filtered = Object.values(active).some(Boolean);
+    gallery.classList.toggle("first", first && !filtered);
+    all.hidden = !first || filtered;
+    let shown = 0;
+    for (const item of items) {
+      item.hidden = Object.entries(active).some(([key, value]) => value && item.dataset[key] !== value);
+      shown += Number(!item.hidden);
+    }
+    document.querySelector<HTMLElement>(".none")!.hidden = shown > 0;
+    if (filtered) document.getElementById("shown")!.textContent = `${shown} ${shown === 1 ? "task" : "tasks"}`;
+  };
+  for (const group of document.querySelectorAll<HTMLElement>(".filters [data-key]")) group.addEventListener("click", (event) => {
+    const pill = (event.target as Element).closest<HTMLButtonElement>(".pill");
+    if (!pill) return;
+    for (const p of group.querySelectorAll(".pill")) p.setAttribute("aria-pressed", String(p === pill));
+    active[group.dataset.key!] = pill.dataset.value!;
+    show();
+  });
+  all.addEventListener("click", () => {
+    const next = items.find((item) => getComputedStyle(item).display === "none");
+    first = false;
+    show();
+    next?.querySelector("a")!.focus();
+  });
+  show();
+</script>

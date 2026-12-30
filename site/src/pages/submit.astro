@@ -1,25 +1,40 @@
 ---
 import Base from "../layouts/Base.astro";
+import Badge from "../components/Badge.astro";
 import CodeBlock from "../components/CodeBlock.astro";
-import { boardTier, data, GITHUB, href } from "../lib/data";
-const suite = data.suites[data.suites.length - 1];
-const [tier] = boardTier(suite)!;
+import { boardTier, flagship as suite, GITHUB, href } from "../lib/data";
+const [tier] = boardTier(suite);
 ---
 <Base title="Submit a result | FTBench" card="submit" description="Add your robot policy to the FTBench leaderboard with one file and a pull request.">
-  <div class="wrap"><div class="page-head"><h1>Submit a result</h1><p class="lede">A submission is one JSON file in a pull request. Nothing is uploaded by the tool, and your weights stay with you.</p></div>
-  <div class="prose">
-    <h2>1. Run the {tier} tier</h2>
-    <p>Use the default isolated mode, and a policy image that is pushed to a registry and named by digest, so that others can run it.</p>
-    <CodeBlock lines={[`ftbench run ${suite.id}:${tier} --policy ./my_policy \\\n  --brain-image ghcr.io/you/brain@sha256:<digest>`]} />
-    <h2>2. Write the entry</h2>
-    <p>In a clone of the <a href={GITHUB}>FTBench repository</a>:</p>
-    <CodeBlock lines={[`ftbench submit ftbench-runs/<run> \\\n  --name "My policy" --organization "My lab" \\\n  --code https://github.com/you/my-policy`]} />
-    <p>The command checks the run first and says what is wrong if it cannot be listed. The file holds your result, the pins, the GPU model, and a score per task.</p>
-    <h2>3. Open a pull request</h2>
-    <p>Add only that file: a pull request with an entry and any other change is refused. Another automated check recomputes the score, intervals and axes from the per-task counts, compares every pin with the suite, and refuses missing tasks or a policy that is already listed. After the merge your policy appears as <strong>self-reported</strong>.</p>
-    <h2>4. Get it verified</h2>
-    <p>A maintainer re-runs your image and policy folder. If the score is within {data.verify_tolerance} of yours, the entry is marked <strong>verified</strong>. For that, link a policy folder that a maintainer can download, weights included.</p>
-    <p class="note">Policies that call a remote server need <code>--isolation trusted</code> and cannot be listed: nobody can check what answered.</p>
-    <p>The file format is described by the <a href={href("schemas/entry-v1.json")}>entry schema</a>. See also the <a href={href("docs/guides/submit/")}>submission guide</a> for common refusals.</p>
-  </div></div>
+  <div class="wrap page-head"><h1>Submit a result</h1><p class="lede">One JSON file in a pull request. The tool uploads nothing, and your weights stay with you.</p></div>
+  <div class="wrap" style="padding-top:64px">
+    <ol>
+      <li><div><h2>Run the {tier} tier</h2>
+        <p>Use the default isolated mode, and a policy image that is pushed to a registry and named by digest, so that others can run it.</p>
+        <CodeBlock lines={[`ftbench run ${suite.id}:${tier} --policy ./my_policy \\\n  --brain-image ghcr.io/you/brain@sha256:<digest>`]} /></div></li>
+      <li><div><h2>Write the entry</h2>
+        <p>In a clone of the <a href={GITHUB}>FTBench repository</a>. The command checks the run first and says what is wrong if it cannot be listed. The file holds your result, the pins, the GPU model and a score per task.</p>
+        <CodeBlock lines={[`ftbench submit ftbench-runs/<run> \\\n  --name "My policy" --organization "My lab" \\\n  --code https://github.com/you/my-policy`]} /></div></li>
+      <li><div><h2>Open a pull request</h2>
+        <p>Add only that file. An automated check recomputes the score and compares every pin with the suite. After the merge, your policy is listed as self-reported.</p>
+        <p><Badge verified={false} /></p></div></li>
+      <li><div><h2>Get it verified</h2>
+        <p>Link a policy folder that a maintainer can download, weights included. They run it again, and if the score is within {suite.verify_tolerance} of yours, the entry is marked verified.</p>
+        <p><Badge verified={true} /></p></div></li>
+    </ol>
+    <div class="note"><h3>Policies that call a remote server cannot be listed</h3><p>They need <code>--isolation trusted</code>, and nobody can check what answered.</p></div>
+    <p style="margin-top:28px">See the <a href={href("docs/guides/submit/")}>submission guide</a> for common refusals, and the <a href={href("schemas/entry-v1.json")}>entry schema</a> for the file format.</p>
+  </div>
 </Base>
+<style>
+  ol { list-style: none; margin: 0; padding: 0; counter-reset: step; }
+  li { display: flex; flex-wrap: wrap; gap: 8px 48px; padding: 48px 0; border-top: 1px solid var(--line); counter-increment: step; }
+  li::before { content: counter(step); flex: 0 0 120px; font: 600 88px/.9 var(--display); letter-spacing: -.015em; color: var(--accent-text); }
+  li > div { flex: 1 1 300px; min-width: 0; max-width: 820px; }
+  h2 { font-size: clamp(30px, 3.6vw, 40px); }
+  p { margin-top: 12px; }
+  li :global(.code) { margin-top: 20px; }
+  .note { margin-top: 24px; }
+  .note p { margin: 0; }
+  @media (max-width: 760px) { li { padding: 32px 0; } li::before { flex-basis: 100%; font-size: 64px; } }
+</style>

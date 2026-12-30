@@ -1,9 +1,7 @@
 ---
-/** Commands with a copy button. The prompt is shown but neither selected nor copied. */
-interface Props { lines: string[]; prompt?: boolean; label?: string }
-const { lines, prompt = true, label = "Commands" } = Astro.props;
+/** Commands with a copy button. Long lines wrap, so nothing is hidden on a phone. */
+interface Props { lines: string[]; label?: string }
+const { lines, label = "Commands" } = Astro.props;
+const text = lines.join("\n");
 ---
-<div class="code">
-  <pre tabindex="0" aria-label={label}>{lines.map((line, i) => <>{prompt && <span class="p" aria-hidden="true">$ </span>}{line}{i < lines.length - 1 && "\n"}</>)}</pre>
-  <button class="btn small copy" type="button" data-copy={lines.join("\n")}>Copy</button>
-</div>
+<div class="code"><pre aria-label={label}><code>{text}</code></pre><button class="btn small copy" type="button" data-copy={text}>Copy</button></div>

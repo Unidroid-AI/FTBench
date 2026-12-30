@@ -20,7 +20,7 @@ from ftbench.core.models import ScoreTolerance
 from ftbench.report import html, text
 from ftbench.report.compare import compare
 from ftbench.report.run import load_run, summarize
-from ftbench.report.theme import PRINT_TOKENS, TOKENS, contrast, failing_pairs
+from ftbench.report.theme import PAPER_TOKENS, PRINT_TOKENS, TOKENS, contrast, failing_pairs
 from ftbench.results.episodes import episodes_from_rows, suite_score, task_scores
 
 pytestmark = pytest.mark.unit
@@ -249,7 +249,7 @@ def test_markdown_and_json_reports(make_run: RunFactory) -> None:
     assert len(data["tasks"]) == 6
 
 
-@pytest.mark.parametrize("tokens", [TOKENS, PRINT_TOKENS], ids=["screen", "print"])
+@pytest.mark.parametrize("tokens", [TOKENS, PAPER_TOKENS, PRINT_TOKENS], ids=["screen", "paper", "print"])
 def test_palettes_meet_contrast_rules(tokens: dict[str, str]) -> None:
     assert failing_pairs(tokens) == []
 

@@ -3,7 +3,11 @@
 #
 # SPDX-License-Identifier: BSD-3-Clause
 
-"""Design tokens shared with the website (``DESIGN.md``), and the WCAG contrast check the tests run on them."""
+"""Design tokens shared with the website (``DESIGN.md``), and the WCAG contrast check the tests run on them.
+
+Pages are dark (``TOKENS``) and results sit on light panels (``PAPER_TOKENS``). Both palettes use the same names, so a
+component takes the right colours from the panel it is in.
+"""
 
 from __future__ import annotations
 
@@ -12,7 +16,7 @@ TOKENS: dict[str, str] = {
     "bg-1": "#141311",
     "bg-2": "#1A1917",
     "bg-3": "#22211E",
-    "line": "#2C2A26",
+    "line": "#3A372F",
     "text-1": "#F3EFE6",
     "text-2": "#B4ADA0",
     "text-3": "#9A9285",
@@ -23,6 +27,24 @@ TOKENS: dict[str, str] = {
     "bad": "#EF6F5E",
     "info": "#8FB3D9",
 }
+
+PAPER_TOKENS: dict[str, str] = {
+    "bg-0": "#EDE8DD",
+    "bg-1": "#F3EFE6",
+    "bg-2": "#F3EFE6",
+    "bg-3": "#E7E1D5",
+    "line": "#CFC8BA",
+    "text-1": "#141311",
+    "text-2": "#5A544A",
+    "text-3": "#5A544A",
+    "accent": "#B03F14",
+    "accent-text": "#B03F14",
+    "ok": "#256B29",
+    "warn": "#7A4F00",
+    "bad": "#B3261E",
+    "info": "#2F5F9A",
+}
+"""The panels that carry results. ``info`` is policy A and ``accent`` is policy B in a comparison."""
 
 PRINT_TOKENS: dict[str, str] = {
     "bg-0": "#F4F1EA",
@@ -54,7 +76,11 @@ TEXT_ON: dict[str, tuple[str, ...]] = {
 }
 """Every text colour the report uses, and the backgrounds it is used on. Each pair must reach 4.5:1."""
 
-FILL_ON: dict[str, tuple[str, ...]] = {"accent": ("bg-2", "bg-3"), "text-3": ("bg-2", "bg-3")}
+FILL_ON: dict[str, tuple[str, ...]] = {
+    "accent": ("bg-1", "bg-2", "bg-3"),
+    "info": ("bg-1", "bg-2", "bg-3"),
+    "text-3": ("bg-2", "bg-3"),
+}
 """Chart fills next to their track colours. Graphics need 3:1 (WCAG 1.4.11)."""
 
 MIN_TEXT_CONTRAST = 4.5
@@ -89,6 +115,11 @@ def failing_pairs(tokens: dict[str, str]) -> list[str]:
                 if ratio < minimum:
                     failures.append(f"{fg} on {bg}: {ratio:.2f}")
     return failures
+
+
+def site_css() -> str:
+    """The website's ``tokens.css``: dark for the page, light inside ``.paper``."""
+    return f":root{{{css_variables(TOKENS)}}}\n.paper{{{css_variables(PAPER_TOKENS)}}}\n"
 
 
 def css_variables(tokens: dict[str, str]) -> str:

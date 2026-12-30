@@ -18,6 +18,7 @@ site/.astro/
 # Written by scripts/export_site_data.py
 site/src/generated/
 site/public/schemas/
+site/public/examples/
 site/src/content/docs/docs/reference/cli.md
 site/src/content/docs/docs/reference/exit-codes.md
 site/src/content/docs/docs/guides/policies.md

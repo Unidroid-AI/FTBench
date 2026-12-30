@@ -1,0 +1,8 @@
+---
+// On phones the docs menu is the only menu, so it also links to the rest of the site.
+import { GITHUB, NAV, href } from "../../lib/data";
+---
+<ul class="site-links">
+  {NAV.filter(([to]) => to !== "docs/").map(([to, text]) => <li><a href={href(to)}>{text}</a></li>)}
+  <li><a href={GITHUB}>GitHub</a></li>
+</ul>

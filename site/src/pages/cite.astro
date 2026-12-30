@@ -2,8 +2,10 @@
 import Base from "../layouts/Base.astro";
 import CodeBlock from "../components/CodeBlock.astro";
 import { data, GITHUB } from "../lib/data";
+const { suite, tier, b } = data.example;
 const bibtex = `@software{ftbench,
-  title   = {{FTBench}: Isolated, Reproducible Benchmarking of Robot Policies in {Isaac Lab}},
+  title   = {{FTBench}: Isolated, Reproducible Benchmarking
+             of Robot Policies in {Isaac Lab}},
   author  = {{Unidroid}},
   year    = {2026},
   version = {${data.version}},
@@ -11,13 +13,23 @@ const bibtex = `@software{ftbench,
 }`;
 ---
 <Base title="Cite | FTBench" description="How to cite FTBench and report its scores.">
-  <div class="wrap"><div class="page-head"><h1>Cite FTBench</h1></div>
-  <div class="prose">
-    <h2>BibTeX</h2>
-    <CodeBlock label="BibTeX entry" prompt={false} lines={[bibtex]} />
-    <h2>Reporting a score</h2>
-    <p>Name the suite and tier, and give the interval with the score, for example: "0.47 (95% CI 0.41–0.53) on FTBench tabletop-v1:full". <code>ftbench report --format md</code> prints a summary you can paste.</p>
-    <h2>Built on</h2>
-    <p>FTBench runs <a href="https://github.com/isaac-sim/IsaacLab">Isaac Lab</a>. Please cite it as well. Benchmark bundles come from Unidroid BenchHub under their own terms, and FTBench does not redistribute them. The code is BSD-3-Clause: <a href={`${GITHUB}/blob/main/LICENSE`}>licence</a>.</p>
-  </div></div>
+  <div class="wrap page-head"><h1>Cite FTBench</h1><p class="lede">Copy the entry, and give the interval whenever you give a score.</p></div>
+  <div class="wrap text">
+    <CodeBlock label="BibTeX entry" lines={[bibtex]} />
+    <h2>Writing up a score</h2>
+    <p>Name the suite and tier, and give the interval with the score. For example:</p>
+    <div class="paper"><p class="instruction">{b[0].toFixed(2)} (95% CI {b[1].toFixed(2)} to {b[2].toFixed(2)}) on FTBench <span>{suite}:{tier}</span></p></div>
+    <p><code>ftbench report --format md</code> prints a summary you can paste.</p>
+    <h2>Cite Isaac Lab too</h2>
+    <p>FTBench runs on <a href="https://github.com/isaac-sim/IsaacLab">Isaac Lab</a>. Benchmark bundles come from Unidroid BenchHub under their own terms, and FTBench does not redistribute them. The code is BSD-3-Clause: <a href={`${GITHUB}/blob/main/LICENSE`}>licence</a>.</p>
+  </div>
 </Base>
+<style>
+  .text { padding-top: 56px; }
+  .text > :global(*) { max-width: 860px; }
+  h2 { padding-top: 72px; }
+  p { margin-top: 14px; }
+  .paper { margin: 22px 0; }
+  .instruction { font-size: clamp(24px, 3vw, 32px); line-height: 1.3; margin: 0; }
+  span { white-space: nowrap; }
+</style>

@@ -1,0 +1,1 @@
+The website and the HTML report have a new design: results sit on light panels, every score is drawn with its interval, and each task has its own page with a labelled diagram. The website now also shows an example report and an example comparison.

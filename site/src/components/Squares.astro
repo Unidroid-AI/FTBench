@@ -1,0 +1,9 @@
+---
+/** One square per item, in groups that also say their number and name in words. */
+interface Props { groups: [number, string, string][]; columns?: number; label: string }
+const { groups, columns = 20, label } = Astro.props;
+---
+<div class="squares" role="img" aria-label={`${label}: ${groups.map(([n, , text]) => `${n} ${text}`).join(", ")}`} style={`--columns:${columns}`}>
+  {groups.map(([n, tone]) => Array.from({ length: n }, () => <i class={tone}></i>))}
+</div>
+<ul class="keys">{groups.map(([n, tone, text]) => <li><i class:list={["key", tone]}></i><b>{n}</b>{text}</li>)}</ul>

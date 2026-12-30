@@ -1,0 +1,14 @@
+{
+  "lede": "Sixty jobs for a Franka Panda arm on a cluttered table, half in a billiard hall and half in a photo studio. The policy gets camera images and one sentence.",
+  "summary": "Everyday tabletop jobs, given in plain language: pick up, place, take out, stack, reorient, sort and count.",
+  "robot": "Franka Panda",
+  "simulator": "Isaac Sim 6.1 and Isaac Lab 3.0",
+  "floor": 0.028,
+  "scenes": { "billiard_hall": "Billiard hall", "brown_photostudio_02": "Photo studio" },
+  "run_minutes": { "smoke": [7, 18], "full": [58, 94] },
+  "run_gpu": "RTX A6000",
+  "hero_task": 28,
+  "feature_task": 60,
+  "feature_text": "The robot has to know that tuna is a can and an avocado is a fruit. The sauce bottle stays put.",
+  "example_tasks": [5, 6, 36, 41, 15, 45]
+}

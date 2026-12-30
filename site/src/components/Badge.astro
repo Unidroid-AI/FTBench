@@ -1,4 +1,11 @@
 ---
+/** Verified is a full circle with a check, self-reported an empty one: the shape says it, not the colour. */
 interface Props { verified: boolean }
+const { verified } = Astro.props;
 ---
-{Astro.props.verified ? <span class="badge verified">✓ Verified</span> : <span class="badge self">Self-reported</span>}
+<span class="badge">
+  <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+    {verified ? <><circle cx="9" cy="9" r="9" fill="currentColor" /><path d="M5 9.3l2.8 2.8L13 6.6" fill="none" stroke="var(--bg-1)" stroke-width="2" /></> : <circle cx="9" cy="9" r="8" fill="none" stroke="currentColor" stroke-width="1.6" />}
+  </svg>
+  {verified ? "Verified" : "Self-reported"}
+</span>
