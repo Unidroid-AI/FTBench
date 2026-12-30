@@ -5,23 +5,49 @@ import Board from "../components/Board.astro";
 import EmptyBoard from "../components/EmptyBoard.astro";
 import { boardTier, data, href } from "../lib/data";
 const suites = [...data.suites].reverse();
+const rowsOf = (id: string) => data.leaderboard[id] ?? [];
+const any = suites.some((suite) => rowsOf(suite.id).length > 0);
 ---
 <Base title="Leaderboard | FTBench" card="leaderboard" description="Robot policies ranked on FTBench suites, with 95% intervals, per-axis success and the provenance of every run.">
-  <div class="wrap">
-    <div class="page-head">
-      <h1>Leaderboard</h1>
-      <p class="lede">Policies ranked by score on a full, pinned suite. Two policies whose intervals overlap may not really differ. <a href={href("methodology/")}>How scores are computed</a>.</p>
-    </div>
-    {suites.map((suite) => {
-      const rows = data.leaderboard[suite.id] ?? [], [tier] = boardTier(suite) ?? ["full"];
-      return <section class="section" style="margin-top:40px" aria-labelledby={`s-${suite.id}`}>
-        <h2 id={`s-${suite.id}`} style="font-size:30px;line-height:36px;margin-bottom:20px"><a href={href(`benchmarks/${suite.id}/`)}>{suite.title}</a></h2>
-        {rows.length ? <Board suite={suite} rows={rows} tier={tier} /> : <EmptyBoard suite={suite.id} tier={tier} />}
-      </section>;
-    })}
-    <dl class="facts" style="margin-top:28px;font-size:15px;align-items:center;max-width:72ch">
-      <dt><Badge verified={true} /></dt><dd style="font-family:inherit">A maintainer re-ran the same policy and image and scored within {data.verify_tolerance}.</dd>
-      <dt><Badge verified={false} /></dt><dd style="font-family:inherit">Submitted by its authors. The file is consistent with the pinned suite, but nobody else has re-run it.</dd>
-    </dl>
+  <div class="wrap page-head">
+    <h1>Leaderboard</h1>
+    <p class="lede">Ranked by score on the full suite. Where two bars overlap, the order may be chance. <a href={href("methodology/")}>How scores work</a></p>
+    {suites.length > 1 && <nav class="pills" aria-label="Suites">{suites.map((suite, i) => <a class="pill" href={`#${suite.id}`} aria-current={i === 0 ? "true" : undefined}>{suite.title} <span>{rowsOf(suite.id).length}</span></a>)}</nav>}
   </div>
+  {suites.map((suite) => {
+    const rows = rowsOf(suite.id), [tier] = boardTier(suite);
+    return <section class="wrap suite" id={suite.id} aria-label={suite.title}>
+      {rows.length ? <Board suite={suite} rows={rows} tier={tier} /> : <EmptyBoard suite={suite} tier={tier} />}
+      {rows.length > 0 && <div class="meaning">
+        <div><Badge verified={true} /><p>A maintainer ran the same policy and image again and scored within {suite.verify_tolerance}.</p></div>
+        <div><Badge verified={false} /><p>Submitted by its authors. The file matches the pinned suite, but nobody else has run it.</p></div>
+      </div>}
+    </section>;
+  })}
+  {any && <section class="wrap section" aria-labelledby="yours">
+    <h2 id="yours">Put yours on the board</h2>
+    <p style="margin:14px 0 24px">One full run, one JSON file, one pull request. Your weights stay with you.</p>
+    <a class="btn primary" href={href("submit/")}>Submit a result</a>
+  </section>}
 </Base>
+<style>
+  nav { margin-top: 32px; }
+  .suite { padding-top: 56px; }
+  .meaning { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 24px 48px; margin-top: 32px; font-size: 17px; }
+  .meaning p { margin-top: 6px; }
+</style>
+<script>
+  // With several suites, the pills show one at a time. A link to a suite or to one of its entries opens that suite.
+  const pills = [...document.querySelectorAll<HTMLAnchorElement>("nav.pills .pill")];
+  const suites = [...document.querySelectorAll<HTMLElement>("section.suite")];
+  const show = () => {
+    const target = document.getElementById(location.hash.slice(1));
+    const chosen = suites.find((s) => target && s.contains(target)) ?? suites[0];
+    for (const s of suites) s.hidden = s !== chosen;
+    for (const p of pills) {
+      if (p.hash === `#${chosen.id}`) p.setAttribute("aria-current", "true");
+      else p.removeAttribute("aria-current");
+    }
+  };
+  if (pills.length) { addEventListener("hashchange", show); show(); }
+</script>

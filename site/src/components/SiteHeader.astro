@@ -1,34 +1,68 @@
 ---
 /** The site-wide header, also used by the docs (which pass their search box in the slot). */
-import { GITHUB, data, href } from "../lib/data";
+import Logo from "./Logo.astro";
+import { GITHUB, NAV as links, data, href } from "../lib/data";
+interface Props { banner?: boolean; menu?: boolean }
+const { banner = true, menu = true } = Astro.props;
 const path = Astro.url.pathname;
-const links = [
-  ["leaderboard/", "Leaderboard"],
-  ["benchmarks/", "Benchmarks"],
-  ["docs/", "Docs"],
-  ["methodology/", "Methodology"],
-];
-const { banner = true } = Astro.props;
+const current = (to: string) => (path.startsWith(href(to)) ? "page" : undefined);
 ---
 {banner && data.sample && <p class="sample"><strong>Sample data.</strong> Every leaderboard number on this build is made up.</p>}
 <div class="site-nav">
-  <a class="brand" href={href()}><b>FTBench</b> <span>by Unidroid</span></a>
-  <nav aria-label="Site">
-    {links.map(([to, text]) => <a href={href(to)} aria-current={path.startsWith(href(to)) ? "page" : undefined}>{text}</a>)}
-  </nav>
+  <a class="brand" href={href()}><Logo /><b>FTBench</b></a>
   <slot />
-  <a class="gh" href={GITHUB}>GitHub</a>
+  <nav class="wide" aria-label="Site">
+    {links.map(([to, text]) => <a href={href(to)} aria-current={current(to)}>{text}</a>)}
+    <a class="gh" href={GITHUB}>GitHub</a>
+  </nav>
+  {menu && <details class="menu">
+    <summary aria-label="Menu">
+      <svg class="shut" width="20" height="14" viewBox="0 0 20 14" aria-hidden="true"><path d="M0 2H20M0 12H20" /></svg>
+      <svg class="open" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 2L16 16M16 2L2 16" /></svg>
+    </summary>
+    <div class="sheet">
+      <nav aria-label="Site menu"><ul>
+        {links.map(([to, text]) => <li><a href={href(to)} aria-current={current(to)}>{text}</a></li>)}
+        <li><a href={GITHUB}>GitHub</a></li>
+      </ul></nav>
+      <a class="btn primary" href={href("docs/start/install/")}>Get started</a>
+    </div>
+  </details>}
 </div>
+<script>
+  // Escape closes the phone menu, as it does for any overlay.
+  const menu = document.querySelector<HTMLDetailsElement>("details.menu");
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || !menu?.open) return;
+    menu.open = false;
+    menu.querySelector("summary")!.focus();
+  });
+</script>
 <style is:global>
-  .site-nav { display: flex; align-items: center; gap: 8px 24px; height: 100%; width: 100%; }
+  .site-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px 24px; height: 100%; width: 100%; }
   .site-nav a { text-decoration: none; }
-  .site-nav .brand { display: flex; align-items: baseline; gap: 10px; color: var(--text-1); white-space: nowrap; }
-  .site-nav .brand b { font: 650 22px/1 var(--display); letter-spacing: -.01em; }
-  .site-nav .brand span { font-size: 14px; color: var(--text-3); }
-  .site-nav nav { display: flex; gap: 4px; flex: 1; }
-  .site-nav nav a { color: var(--text-2); padding: 8px 12px; font: 400 15px/24px var(--ui); white-space: nowrap; }
-  .site-nav nav a:hover { color: var(--text-1); }
-  .site-nav nav a[aria-current="page"] { color: var(--text-1); box-shadow: inset 0 -2px 0 var(--accent); }
-  .site-nav .gh { font: 600 14px/1 var(--ui); padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); color: var(--text-1); background: var(--bg-2); }
-  .site-nav .gh:hover { border-color: var(--text-3); }
+  .site-nav .brand { display: flex; align-items: center; gap: 11px; min-height: 44px; color: var(--text-1); white-space: nowrap; }
+  .site-nav .brand b { font: 600 23px/1 var(--display); letter-spacing: -.015em; }
+  .site-nav .wide { display: flex; gap: 32px; align-items: center; margin-left: auto; }
+  .site-nav .wide a { display: inline-flex; align-items: center; min-height: 44px; font: 400 16px/1 var(--ui); color: var(--text-2); border-block: 3px solid transparent; white-space: nowrap; }
+  .site-nav .wide a:hover { color: var(--text-1); }
+  .site-nav .wide a[aria-current="page"] { color: var(--text-1); border-bottom-color: var(--accent); }
+  .site-nav .wide a.gh { color: var(--text-1); font-weight: 700; }
+  .site-nav .menu { display: none; }
+  .site-nav .menu summary { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 10px; background: var(--bg-3); cursor: pointer; list-style: none; }
+  .site-nav .menu summary::-webkit-details-marker { display: none; }
+  .site-nav .menu path { stroke: var(--text-1); stroke-width: 2; }
+  .site-nav .menu .open, .site-nav .menu[open] .shut { display: none; }
+  .site-nav .menu[open] .open { display: block; }
+  .site-nav .sheet { position: absolute; inset: 100% 0 auto; height: calc(100dvh - 76px); z-index: 30; background: var(--bg-1); padding: 24px 24px 40px; overflow-y: auto; display: flex; flex-direction: column; justify-content: space-between; gap: 32px; }
+  .site-nav .sheet ul { list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--line); }
+  .site-nav .sheet li { border-top: 1px solid var(--line); }
+  .site-nav .sheet li a { display: flex; align-items: center; min-height: 76px; font: 600 34px/1 var(--display); letter-spacing: -.015em; color: var(--text-1); }
+  .site-nav .sheet li a[aria-current="page"] { color: var(--accent-text); }
+  .site-nav .sheet .btn { justify-content: center; min-height: 54px; font-size: 18px; }
+  @media (max-width: 800px) {
+    .site-nav .wide { display: none; }
+    .site-nav .menu { display: block; }
+    html:has(.menu[open]) { overflow: hidden; }
+  }
 </style>

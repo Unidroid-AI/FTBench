@@ -1,0 +1,6 @@
+---
+// The page's description, which search engines already get, is also its first sentence.
+const { title, description } = Astro.locals.starlightRoute.entry.data;
+---
+<h1 id="_top">{title}</h1>
+{description && <p class="docs-lede">{description}</p>}

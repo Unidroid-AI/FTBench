@@ -20,6 +20,7 @@ from ftbench.cli.app import app
 from ftbench.core.errors import ExitCode, UsageError
 from ftbench.core.models import Suite
 from ftbench.leaderboard import build_entry, load_board, load_entry, problems_of, slugify
+from ftbench.report.compare import compare
 from ftbench.report.run import load_run
 from ftbench.suites.registry import Registry
 from ftbench.suites.tasklist import load_tasks
@@ -240,6 +241,31 @@ def test_export_writes_the_site_data(tmp_path: Path, board: Path, exporter: Modu
     assert all(f"| {int(code)} |" in codes for code in ExitCode)
     schema = json.loads((tmp_path / "site" / "public" / "schemas" / "entry-v1.json").read_text())
     assert schema["$id"].endswith("/schemas/entry-v1.json")
+    suite = data["suites"][0]
+    assert all(shape["label"] for task in suite["tasks"] for shape in task["layout"])
+    assert {task["tags"]["scene"] for task in suite["tasks"]} == set(suite["facts"]["scenes"])
+    shown = [suite["facts"]["hero_task"], suite["facts"]["feature_task"], *suite["facts"]["example_tasks"]]
+    assert set(shown) <= set(range(1, len(suite["tasks"]) + 1))
+    for page in ("report", "compare"):
+        text = (tmp_path / "site" / "public" / "examples" / f"{page}.html").read_text()
+        assert exporter.EXAMPLE_NOTICE in text
+        assert 'content="noindex"' in text
+
+
+def test_the_example_comparison_adds_up(tmp_path: Path, exporter: ModuleType) -> None:
+    data = exporter.example_data(compare(*(load_run(run) for run in exporter.example_runs(tmp_path))))
+    assert data["episodes"] == exporter.EXAMPLE_OUTCOMES
+    _, low, high = data["delta"]
+    assert low < 0 < high, "the home page says that the interval includes zero"
+
+
+def test_export_needs_facts_and_names(tmp_path: Path, exporter: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
+    assert exporter.object_label("soup_can_02", {"soup_can": "soup"}) == "soup"
+    with pytest.raises(SystemExit, match="has no short name"):
+        exporter.object_label("anvil", {})
+    monkeypatch.setattr(exporter, "SUITE_FACTS", tmp_path)
+    with pytest.raises(SystemExit, match="no facts about tabletop-v1"):
+        exporter.suite_facts(Registry(entry_points=[]).entries()[0].suite, None)
 
 
 def test_check_mode_reports_a_bad_file(

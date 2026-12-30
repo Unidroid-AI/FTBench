@@ -1,71 +1,157 @@
 ---
+/** The ranked table of one suite, on paper. Roles are written out because phones show the rows as cards. */
 import Badge from "./Badge.astro";
 import CodeBlock from "./CodeBlock.astro";
-import Score from "./Score.astro";
-import { type Row, type Suite, percent, short, words } from "../lib/data";
+import ScoreMark from "./ScoreMark.astro";
+import { type Row, type Suite, capital, data, day, levelName, levelsOf, percent, short } from "../lib/data";
 interface Props { suite: Suite; rows: Row[]; tier: string }
 const { suite, rows, tier } = Astro.props;
-const shown = ["skill", "horizon", "clutter"].filter((axis) => rows.some((r) => r.axes[axis]));
-const columns = 6 + shown.length;
-const summary = (levels: Row["axes"][string]) => Object.entries(levels).map(([k, l]) => `${words(k)} ${percent(l.rate)}`).join(", ");
+const { floor } = suite.facts;
+const range = (value: number[]) => `${value[0].toFixed(3)}, 95% interval ${value[1].toFixed(3)} to ${value[2].toFixed(3)}`;
+const source = (r: Row): [string, string, string?][] => [
+  ["Solved", `${r.successes} of ${r.episodes}, ${percent(r.success[1])} to ${percent(r.success[2])}`],
+  ["Policy", short(r.policy_digest), r.policy_digest],
+  ["Image", short(r.policy_image), r.policy_image],
+  ["Suite file", short(suite.suite_sha256), suite.suite_sha256],
+  ["GPU", `${r.gpu}, driver ${r.driver}`],
+  ["FTBench", r.ftbench],
+  ...(r.verified ? [["Re-run by a maintainer", `${r.verified.score.toFixed(3)}, ${day(r.verified.date)}`] as [string, string]] : []),
+];
 ---
 <div class="board-root">
   <div class="toolbar">
-    <label class="sr" for={`q-${suite.id}`}>Search policies</label>
-    <input class="search" id={`q-${suite.id}`} type="search" placeholder="Search policies" />
-    <label class="toggle"><input type="checkbox" class="only-verified" /> Verified only</label>
-    <span class="label count" role="status">{rows.length} {rows.length === 1 ? "policy" : "policies"}</span>
+    <h2>{suite.title}, {tier} tier</h2>
+    <div>
+      <span class="sr count" role="status"></span>
+      <label class="only"><input type="checkbox" class="only-verified" /> Verified only</label>
+      <input class="search" type="search" placeholder="Search policies" aria-label="Search policies" />
+    </div>
   </div>
-  <div class="tbl-wrap" tabindex="0" role="region" aria-label={`${suite.title} leaderboard`}><table class="board">
-    <caption>{suite.id}:{tier}. Scores run from 0 to 1, with 95% intervals. Open a row for its axes and provenance.</caption>
-    <thead><tr>
-      <th scope="col">#</th>
-      <th scope="col" data-key="name" aria-sort="none"><button type="button">Policy</button></th>
-      <th scope="col" data-key="score" aria-sort="descending"><button type="button">Score</button></th>
-      <th scope="col" data-key="success" aria-sort="none"><button type="button">Success</button></th>
-      {shown.map((axis) => <th scope="col">{words(axis)[0].toUpperCase() + axis.slice(1)}</th>)}
-      <th scope="col">Status</th>
-      <th scope="col" data-key="date" aria-sort="none"><button type="button">Date</button></th>
-    </tr></thead>
-    {rows.map((r) => (
-      <tbody data-name={r.name.toLowerCase()} data-org={r.organization.toLowerCase()} data-score={r.score[0]} data-success={r.success[0]} data-date={r.submitted} data-verified={r.verified ? "1" : "0"} id={`${suite.id}-${r.slug}`}>
-        <tr class="main">
-          <td class="rank">{r.rank}</td>
-          <th scope="row"><button class="open" type="button" aria-expanded="false" aria-controls={`d-${suite.id}-${r.slug}`}>{r.name}</button><span class="org">{r.organization}</span></th>
-          <td><Score value={r.score} /></td>
-          <td class="mono">{percent(r.success[0])}</td>
-          {shown.map((axis) => <td><span class="minis" aria-hidden="true">{Object.values(r.axes[axis] ?? {}).map((l) => <i style={`height:${Math.max(2, l.rate * 22)}px`}></i>)}</span><span class="sr">{summary(r.axes[axis] ?? {})}</span></td>)}
-          <td><Badge verified={!!r.verified} /></td>
-          <td class="mono">{r.submitted}</td>
-        </tr>
-        <tr class="detail" id={`d-${suite.id}-${r.slug}`} hidden><td colspan={columns}><div class="inner">
-          <div>{Object.entries(r.axes).map(([axis, levels]) => <div class="axis"><h4>Success by {words(axis)}</h4><ul class="bars">{Object.entries(levels).map(([level, l]) => (
-            <li><span>{words(level)}</span><span class="track" aria-hidden="true"><i style={`width:${l.rate * 100}%`}></i><s style={`left:${l.low * 100}%;width:${(l.high - l.low) * 100}%`}></s></span><span class="mono">{percent(l.rate)} <span class="sr">of</span><span aria-hidden="true">·</span> {l.episodes} ep.</span></li>))}</ul></div>)}</div>
-          <div class="prov"><h4>Provenance</h4>
-            <dl class="facts">
-              <dt>Success</dt><dd>{r.successes} of {r.episodes} episodes ({percent(r.success[1])}–{percent(r.success[2])})</dd>
-              <dt>Policy</dt><dd title={r.policy_digest}>sha256 {short(r.policy_digest)}</dd>
-              <dt>Image</dt><dd>{r.policy_image}</dd>
-              <dt>Suite</dt><dd title={suite.suite_sha256}>{suite.id} sha256 {short(suite.suite_sha256)}</dd>
-              <dt>GPU</dt><dd>{r.gpu}, driver {r.driver}</dd>
-              <dt>FTBench</dt><dd>{r.ftbench}</dd>
-              {r.verified && <><dt>Re-run</dt><dd>{r.verified.score.toFixed(3)} by {r.verified.by}, {r.verified.date}</dd></>}
-            </dl>
-            <p style="font-size:15px;margin:14px 0">{r.links.paper && <a href={r.links.paper} rel="nofollow">Paper</a>} {r.links.code && <a href={r.links.code} rel="nofollow">Code</a>}</p>
-            <CodeBlock label={`Reproduce ${r.name}`} lines={[`ftbench run ${suite.id}:${r.tier} --policy <folder> \\\n  --brain-image ${r.policy_image}`]} />
-          </div>
-        </div></td></tr>
-      </tbody>))}
-  </table></div>
+  <div class="paper">
+    {data.sample && <p class="example">Sample data</p>}
+    <table class="board" role="table" aria-label={`${suite.title} leaderboard`}>
+      <thead role="rowgroup"><tr role="row">
+        <th scope="col" role="columnheader">Rank</th>
+        <th scope="col" role="columnheader" data-key="name" aria-sort="none"><button type="button">Policy</button></th>
+        <th scope="col" role="columnheader" data-key="score" aria-sort="descending"><button type="button">Score</button></th>
+        <th scope="col" role="columnheader"><span class="axis"><span>0</span><span>95% interval</span><span>1</span></span></th>
+        <th scope="col" role="columnheader" data-key="success" aria-sort="none"><button type="button">Solved</button></th>
+        <th scope="col" role="columnheader">Status</th>
+        <th scope="col" role="columnheader" data-key="date" aria-sort="none"><button type="button">Date</button></th>
+      </tr></thead>
+      {rows.map((r, i) => (
+        <tbody role="rowgroup" class="entry" data-name={r.name.toLowerCase()} data-org={r.organization.toLowerCase()} data-score={r.score[0]} data-success={r.success[0]} data-date={r.submitted} data-verified={r.verified ? "1" : "0"} id={`${suite.id}-${r.slug}`}>
+          <tr class="main" role="row">
+            <td class="rank" role="cell">{r.rank}</td>
+            <th scope="row" role="rowheader" class="who"><button class="open" type="button" aria-expanded={i === 0 ? "true" : "false"} aria-controls={`d-${suite.id}-${r.slug}`}>{r.name}</button><span class="org">{r.organization}</span></th>
+            <td class="value" role="cell"><span aria-hidden="true">{r.score[0].toFixed(2)}</span><span class="sr">{range(r.score)}</span></td>
+            <td class="line" role="cell"><ScoreMark value={r.score} floor={floor} /></td>
+            <td class="solved" role="cell">{percent(r.success[0])}<span class="word"> solved</span></td>
+            <td class="status" role="cell"><Badge verified={!!r.verified} /></td>
+            <td class="date" role="cell">{day(r.submitted)}</td>
+          </tr>
+          <tr class="detail" role="row" id={`d-${suite.id}-${r.slug}`} hidden={i > 0}><td colspan="7" role="cell">
+            <h3 class="display">{r.name}, up close</h3>
+            <div class="inner">
+              <div class="axes">{Object.keys(r.axes).map((axis) => <div><h4>{capital(axis)}</h4><ul>{levelsOf(r, axis).map(([level, l]) => (
+                <li><span class="level">{levelName(suite, axis, level)}</span><ScoreMark value={[l.rate, l.low, l.high]} size="small" /><span class="rate"><b>{percent(l.rate)}</b> of {l.episodes}<span class="sr"> episodes solved, 95% interval {percent(l.low)} to {percent(l.high)}</span></span></li>))}</ul></div>)}</div>
+              <div>
+                <h4>Where it came from</h4>
+                <dl class="facts">{source(r).map(([name, value, full]) => <div><dt>{name}</dt><dd class:list={{ mono: full }} title={full}>{value}</dd></div>)}</dl>
+                {(r.links.paper || r.links.code) && <p class="links">{r.links.paper && <a href={r.links.paper} rel="nofollow">Paper</a>}{r.links.code && <a href={r.links.code} rel="nofollow">Code</a>}</p>}
+                <h4>Run it yourself</h4>
+                <CodeBlock label={`Reproduce ${r.name}`} lines={[`ftbench run ${suite.id}:${r.tier} \\\n  --policy <folder> \\\n  --brain-image ${r.policy_image}`]} />
+              </div>
+            </div>
+          </td></tr>
+        </tbody>))}
+      <tbody role="rowgroup"><tr class="main floor" role="row">
+        <td class="rank" role="cell"></td>
+        <th scope="row" role="rowheader" class="who"><b>An arm that never moves</b><span class="org">The floor, measured</span></th>
+        <td class="value ink" role="cell">{floor.toFixed(2)}</td>
+        <td class="line" role="cell"><ScoreMark value={[floor, floor, floor]} tone="ink" /></td>
+        <td class="solved" role="cell">0%<span class="word"> solved</span></td><td class="status" role="cell">Reference</td><td class="date" role="cell"></td>
+      </tr></tbody>
+    </table>
+    <p class="none" hidden>No policy matches.</p>
+  </div>
 </div>
+<style>
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 32px; margin-bottom: 22px; }
+  .toolbar h2 { font: 700 21px/1.3 var(--ui); letter-spacing: 0; }
+  .toolbar > div { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+  .only { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-size: 17px; color: var(--text-1); cursor: pointer; }
+  .only input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+  .search { width: 240px; max-width: 100%; min-height: 48px; padding: 0 16px; border: 1px solid var(--text-3); border-radius: 10px; background: none; color: var(--text-1); font: 400 17px var(--ui); }
+  .search::placeholder { color: var(--text-3); opacity: 1; }
+  .paper { color: var(--text-1); }
+  .example { text-align: right; margin-bottom: 18px; }
+
+  .board { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 16px; }
+  .board th, .board td { text-align: left; vertical-align: middle; font-weight: 400; padding: 18px 14px 18px 0; border-bottom: 1px solid var(--line); }
+  .board thead th { padding-top: 0; padding-bottom: 14px; border-bottom: 2px solid var(--text-1); font-weight: 600; color: var(--text-2); }
+  .board thead button { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; min-height: 28px; }
+  .board thead button::after { content: "↕"; }
+  .board th[aria-sort="descending"] button::after { content: "↓"; color: var(--text-1); }
+  .board th[aria-sort="ascending"] button::after { content: "↑"; color: var(--text-1); }
+  .board button:focus-visible { outline: 3px solid var(--text-1); outline-offset: 3px; border-radius: 4px; }
+  .axis { display: flex; justify-content: space-between; }
+  .board .line, .board thead th:nth-child(4) { width: 30%; padding-right: 36px; }
+  .rank { font: 600 30px/1 var(--display); width: 64px; }
+  .open { all: unset; cursor: pointer; display: block; font-size: 18px; font-weight: 700; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+  .open:hover { color: var(--accent-text); }
+  .who b { display: block; font-size: 18px; }
+  .org { display: block; font-size: 15px; color: var(--text-2); }
+  .value { font: 600 34px/1 var(--display); letter-spacing: -.015em; color: var(--accent-text); }
+  .value.ink { color: var(--text-1); }
+  .date, .status { white-space: nowrap; }
+  .word { display: none; }
+  .none { padding-top: 22px; }
+
+  .detail > td { padding: 28px 0 44px; }
+  .detail h3 { font: 600 36px/1.1 var(--display); }
+  .inner { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr)); gap: 32px 64px; margin-top: 24px; }
+  .detail h4 { font-size: 17px; font-weight: 700; margin-bottom: 8px; }
+  .axes { display: flex; flex-direction: column; gap: 22px; }
+  .axes ul { list-style: none; margin: 0; padding: 0; }
+  .axes li { display: grid; grid-template-columns: 124px minmax(0, 1fr) 96px; gap: 14px; align-items: center; }
+  .rate { color: var(--text-2); } .rate b { color: var(--text-1); }
+  .links { display: flex; gap: 20px; margin-top: 14px; }
+  .facts { font-size: 16px; } .facts > div { padding: 10px 0; }
+  .facts + h4, .links + h4 { margin-top: 28px; }
+
+  @media (max-width: 900px) {
+    /* One card per policy: name and score, the line, then status and share solved. */
+    .board, .board tbody { display: block; }
+    .board thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .board tbody { border-top: 1px solid var(--line); }
+    .board thead + tbody { border-top: 2px solid var(--text-1); }
+    .main { display: grid; grid-template-columns: 1.4rem minmax(0, 1fr) auto; gap: 10px 6px; align-items: center; padding: 22px 0; }
+    .board .main > * { padding: 0; border: 0; width: auto; }
+    .main .rank { font: 700 18px/1.4 var(--ui); align-self: start; }
+    .main .rank:not(:empty)::after { content: "."; }
+    .main .rank:empty { display: none; }
+    .main.floor .who { grid-column: 1 / 3; }
+    .main .value { font-size: 38px; }
+    .main .line { grid-column: 1 / -1; }
+    .main .status { grid-area: 3 / 1 / 4 / 3; }
+    .main .solved { grid-area: 3 / 3; text-align: right; }
+    .main .date { display: none; }
+    .word { display: inline; }
+    .detail:not([hidden]) { display: block; }
+    .detail > td { display: block; padding: 0 0 32px; border: 0; }
+    .detail h3 { font-size: 28px; }
+    .axes li { grid-template-columns: 108px minmax(0, 1fr) 84px; gap: 10px; font-size: 15px; }
+    .search { width: 100%; } .toolbar > div { width: 100%; }
+  }
+</style>
 <script>
   for (const root of document.querySelectorAll<HTMLElement>(".board-root")) {
     const table = root.querySelector("table")!;
-    const groups = [...table.tBodies];
+    const groups = [...table.querySelectorAll<HTMLTableSectionElement>("tbody.entry")];
     const heads = [...table.querySelectorAll<HTMLElement>("th[data-key]")];
     const search = root.querySelector<HTMLInputElement>(".search")!;
     const only = root.querySelector<HTMLInputElement>(".only-verified")!;
-    const count = root.querySelector(".count")!;
     const filter = () => {
       const query = search.value.trim().toLowerCase();
       let visible = 0;
@@ -74,7 +160,8 @@ const summary = (levels: Row["axes"][string]) => Object.entries(levels).map(([k,
         g.hidden = !show;
         visible += Number(show);
       }
-      count.textContent = `${visible} ${visible === 1 ? "policy" : "policies"}`;
+      root.querySelector<HTMLElement>(".none")!.hidden = visible > 0;
+      root.querySelector(".count")!.textContent = `${visible} ${visible === 1 ? "policy" : "policies"}`;
     };
     search.addEventListener("input", filter);
     only.addEventListener("change", filter);
@@ -87,16 +174,16 @@ const summary = (levels: Row["axes"][string]) => Object.entries(levels).map(([k,
         const x = a.dataset[key]!, y = b.dataset[key]!;
         return (numeric ? Number(x) - Number(y) : x.localeCompare(y)) * (descending ? -1 : 1);
       });
-      table.append(...groups);
-    });
-    table.addEventListener("click", (event) => {
-      const button = (event.target as Element).closest<HTMLButtonElement>("button.open");
-      if (button) toggle(button);
+      table.tHead!.after(...groups); // the reference row stays last
     });
     const toggle = (button: HTMLButtonElement, open = button.getAttribute("aria-expanded") !== "true") => {
       button.setAttribute("aria-expanded", String(open));
       document.getElementById(button.getAttribute("aria-controls")!)!.hidden = !open;
     };
+    table.addEventListener("click", (event) => {
+      const button = (event.target as Element).closest<HTMLButtonElement>("button.open");
+      if (button) toggle(button);
+    });
     // A link to an entry (#suite-slug) opens it.
     const linked = groups.find((g) => `#${g.id}` === location.hash);
     if (linked) toggle(linked.querySelector<HTMLButtonElement>("button.open")!, true);

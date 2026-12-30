@@ -1,19 +1,43 @@
 ---
 import Base from "../../layouts/Base.astro";
 import Diagram from "../../components/Diagram.astro";
-import { data, href, words } from "../../lib/data";
+import Facts from "../../components/Facts.astro";
+import { describe } from "../../lib/diagram";
+import { data, findTask, href, spoken, type Suite } from "../../lib/data";
+const suites = [...data.suites].reverse();
+const facts = (suite: Suite): [string, string][] => [
+  ["Robot", suite.facts.robot],
+  ["Tasks", String(suite.tasks.length)],
+  ["Scenes", Object.values(suite.facts.scenes).map((s, i) => (i ? s.toLowerCase() : s)).join(", ")],
+  ...Object.values(suite.tiers).map((tier): [string, string] => [
+    tier.leaderboard ? "Full run" : "Quick check",
+    `${suite.tasks.length * tier.num_episodes} ${tier.max_episode_steps ? "short episodes" : "episodes"}`,
+  ]).reverse(),
+];
 ---
 <Base title="Benchmarks | FTBench" card="benchmarks" description="The benchmark suites you can run with FTBench. Every suite is versioned and fully pinned.">
-  <div class="wrap">
-    <div class="page-head"><h1>Benchmarks</h1><p class="lede">A suite pins its tasks, simulator, evaluator and scorer. A change to any of them is a new version, so scores on one version always mean the same thing.</p></div>
-    {data.suites.map((suite) => <article class="panel split" style="margin-top:40px;align-items:center">
-      <div>
-        <h2 style="font:600 30px/36px var(--display)"><a href={href(`benchmarks/${suite.id}/`)}>{suite.title}</a></h2>
-        <p>{suite.description}</p>
-        <ul class="meta"><li>{suite.tasks.length} tasks</li><li>{words(suite.robot).replace(/\b\w/g, (c) => c.toUpperCase())}</li><li>Tiers: {Object.keys(suite.tiers).join(", ")}</li></ul>
-        <p style="margin:24px 0 0"><a class="btn primary" href={href(`benchmarks/${suite.id}/`)}>See the tasks</a></p>
-      </div>
-      {suite.table && <div style="border-radius:14px;overflow:hidden;background:var(--bg-0)"><Diagram task={suite.tasks[suite.tasks.length - 1]} table={suite.table} /></div>}
-    </article>)}
+  <div class="wrap page-head">
+    <h1>Benchmarks</h1>
+    <p class="lede">A suite pins its tasks, simulator, evaluator and scorer. Change any of them and it becomes a new version, so a score always means the same thing.</p>
   </div>
+  {suites.map((suite) => {
+    const task = findTask(suite, suite.facts.feature_task);
+    return <section class="wrap suite" aria-labelledby={suite.id}>
+      {suite.table && <Diagram task={task} table={suite.table} labels title={describe(task)} />}
+      <div>
+        <h2 id={suite.id}><a href={href(`benchmarks/${suite.id}/`)}>{suite.title}</a></h2>
+        <p>{suite.facts.summary}</p>
+        <Facts rows={facts(suite)} />
+        <div class="cta"><a class="btn primary" href={href(`benchmarks/${suite.id}/`)}>See the {spoken(suite.tasks.length)} tasks</a><a class="btn" href={href(`leaderboard/#${suite.id}`)}>Leaderboard</a></div>
+      </div>
+    </section>;
+  })}
 </Base>
+<style>
+  .suite { padding-top: 72px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr)); gap: 40px 72px; align-items: center; }
+  h2 { font-size: clamp(34px, 4.2vw, 48px); line-height: 1.08; }
+  h2 a { color: inherit; }
+  p { margin: 14px 0 26px; }
+  .page-head p { margin: 22px 0 0; }
+  .cta { margin-top: 28px; }
+</style>

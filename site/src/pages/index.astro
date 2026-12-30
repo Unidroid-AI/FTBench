@@ -1,98 +1,195 @@
 ---
 import Base from "../layouts/Base.astro";
-import Badge from "../components/Badge.astro";
-import CodeBlock from "../components/CodeBlock.astro";
 import Diagram from "../components/Diagram.astro";
-import EmptyBoard from "../components/EmptyBoard.astro";
-import Legend from "../components/Legend.astro";
-import Score from "../components/Score.astro";
-import { boardTier, data, href, percent, taskNumber } from "../lib/data";
-const suite = data.suites[data.suites.length - 1];
+import ScoreMark from "../components/ScoreMark.astro";
+import Squares from "../components/Squares.astro";
+import { describe } from "../lib/diagram";
+import { boardTier, capital, data, findTask, flagship as suite, href, short, spoken, tally, taskHref, taskNumber } from "../lib/data";
+const { facts, table } = suite;
+const n = suite.tasks.length;
+const [, tier] = boardTier(suite);
 const rows = data.leaderboard[suite.id] ?? [];
-const [tierName, tier] = boardTier(suite)!;
-// One task of every family, so the hero shows the range of the suite.
-const families = [...new Set(suite.tasks.map((t) => t.family))];
-const slides = families.map((f) => suite.tasks.filter((t) => t.family === f).sort((a, b) => b.layout.length - a.layout.length)[0]);
-const axes = new Set(suite.tasks.flatMap((t) => Object.keys(t.tags)));
-const why = [
-  ["Open", "BSD-3-Clause code, from the runner to the statistics. Use it in research and in products."],
-  ["Isolated", "Your policy runs with no network, a read-only root and no capabilities. It never shares a container with the simulator."],
-  ["Reproducible", "Bundle, simulator image and evaluator are pinned by digest or commit. Every run sees the same episodes and seeds."],
-  ["Honest statistics", "A 95% interval on every score, a breakdown by axis, and paired tests when you compare two policies."],
+const hero = findTask(suite, facts.hero_task), feature = findTask(suite, facts.feature_task);
+const examples = facts.example_tasks.map((number) => findTask(suite, number));
+const steps = [
+  ["Install", "pip install ftbench"],
+  ["Log in with a free key", "ftbench login"],
+  // Loading these weights can pass the default 16 GB cap (docs/guides/troubleshooting).
+  ["Run a ready-made policy", `ftbench run ${suite.id} --policy-preset pi0.5-droid --brain-memory 22g`],
+];
+
+// Two made-up policies, compared by the same code as `ftbench compare`.
+const { example } = data;
+const exampleSuite = data.suites.find((s) => s.id === example.suite)!;
+const { both, only_a, only_b, neither } = example.episodes;
+const total = both + only_a + only_b + neither;
+const [gap, gapLow, gapHigh] = example.delta;
+const clear = gapLow > 0 || gapHigh < 0;
+const signed = (x: number) => `${x < 0 ? "−" : "+"}${Math.abs(x).toFixed(2)}`;
+const pins = [
+  ["Simulator image", short(suite.sandbox.image)],
+  ["Task bundle", short(suite.bundle.sha256)],
+  ["Evaluator commit", short(suite.evaluator.commit)],
+  ["Task code commit", short(suite.task.commit)],
 ];
 ---
-<Base title="FTBench: benchmark any robot policy" description="Isolated, reproducible Isaac Lab evaluation for robot policies, with confidence intervals and per-skill breakdowns.">
-  <div class="hero"><div class="wrap">
-    <div>
-      <h1>Benchmark any robot policy. <em class="hl">One command.</em></h1>
-      <p class="lede">Isolated, reproducible evaluation in Isaac Lab, with a confidence interval on every score.</p>
-      <div class="cta"><a class="btn primary" href={href("docs/start/install/")}>Get started</a><a class="btn" href={href("leaderboard/")}>View leaderboard</a></div>
-      <CodeBlock label="Quick start" lines={["pip install ftbench", "ftbench doctor", `ftbench run ${suite.id} --policy ./my_policy \\\n    --brain-image <image>`]} />
+<Base title="FTBench: benchmark any robot policy" description={`${n} tabletop tasks in Isaac Lab for any robot policy, with a 95% interval on every score. Isolated, pinned and open source.`}>
+  <div class="wrap hero">
+    <h1>Benchmark <em class="hl">any</em> robot policy.</h1>
+    <div class="under">
+      <p>FTBench gives your policy {n} tabletop tasks in Isaac Lab, then tells you how well it did and how sure you can be.</p>
+      <div class="cta"><a class="btn primary" href={href("docs/start/install/")}>Get started</a><a class="btn" href={href("examples/report.html")}>See a report</a></div>
     </div>
-    <figure class="media" id="tasks">
-      <div class="stage">{slides.map((t, i) => <div class:list={["slide", { on: i === 0 }]} data-text={t.instruction} data-label={`Task ${taskNumber(t)}: ${t.family.toLowerCase()}`}><Diagram task={t} table={suite.table!} /></div>)}</div>
-      <figcaption>
-        <div class="row"><span class="label" id="slide-label">Task {taskNumber(slides[0])}: {slides[0].family.toLowerCase()}</span><button class="btn small" id="pause" type="button" hidden>Pause</button></div>
-        <p class="instr" id="slide-text">{slides[0].instruction}</p>
-        <Legend />
-      </figcaption>
-    </figure>
-  </div></div>
-
-  <div class="wrap">
-    <dl class="stats">
-      <div><dt>language-conditioned tasks</dt><dd>{suite.tasks.length}</dd></div>
-      <div><dt>episodes in a leaderboard run</dt><dd>{suite.tasks.length * tier.num_episodes}</dd></div>
-      <div><dt>axes in the breakdown</dt><dd>{axes.size}</dd></div>
-      <div><dt>{rows.length === 1 ? "policy" : "policies"} on the leaderboard</dt><dd>{rows.length}</dd></div>
-    </dl>
   </div>
 
-  <section class="wrap section" aria-labelledby="how">
-    <div class="sec-head"><div><h2 id="how">Your policy never touches the simulator.</h2>
-      <p>Write one Python class. FTBench runs it in its own container, connects it to a pinned Isaac Lab sandbox, and turns the episodes into a report you can reproduce.</p></div></div>
-    <ol class="flow">
-      <li class="node"><h3>Your policy</h3><p>A brain-comm <code class="mono">Brain</code> class with an <code class="mono">act()</code> method, plus an <code class="mono">agent.yaml</code>. Bring any model.</p></li>
-      <li class="link" aria-hidden="true"><svg viewBox="0 0 120 18" preserveAspectRatio="none"><path d="M8 9H112" /></svg>Unix socket</li>
-      <li class="node accent"><h3>Pinned sandbox</h3><p>Isaac Sim 6.1 and Isaac Lab 3.0, with the evaluator and tasks fixed by commit.</p></li>
-      <li class="link" aria-hidden="true"><svg viewBox="0 0 120 18" preserveAspectRatio="none"><path d="M8 9H112" /></svg>episodes</li>
-      <li class="node"><h3>Report</h3><p>Score with its interval, success rate, axes, provenance, and paired comparison with any other run.</p></li>
-    </ol>
+  <figure class="told">
+    <div class="wrap">
+      <figcaption><span>The policy is told</span><p class="instruction">“{hero.instruction}”</p><p class="quiet">Task {taskNumber(hero)}, seen from above. The robot stands at the bottom edge.</p></figcaption>
+      <Diagram task={hero} table={table!} labels title={describe(hero)} />
+    </div>
+  </figure>
+
+  <section class="start" aria-label="Quick start">
+    <ol class="wrap">{steps.map(([title, command], i) => <li><b>{i + 1}. {title}</b><code>{command}</code></li>)}</ol>
+  </section>
+  <p class="wrap needs">Needs Linux, Docker and an NVIDIA RTX GPU. The simulator image takes about {suite.sandbox.image_gb.toFixed(0)} GB on disk.</p>
+
+  <section class="wrap" style="padding-top:112px" aria-labelledby="better">
+    <div class="beside">
+      <h2 class="big" id="better">B scored higher. Is it <em class="hl">better?</em></h2>
+      <p>Both policies play the same {total} episodes with the same seeds. FTBench pairs them up and says when the gap could be chance.</p>
+    </div>
+    <div class="paper versus">
+      <div class="title"><h3>Comparison on {example.suite}, {example.tier} tier</h3><span class="example">Example data</span></div>
+      <div class="columns">
+        <div class="scores">
+          {([["Policy A", example.a, "a"], ["Policy B", example.b, "b"]] as const).map(([name, value, tone]) => (
+            <div>
+              <div class="name"><b>{name}</b><span class="mono">{value[1].toFixed(2)} to {value[2].toFixed(2)}</span></div>
+              <div class="line"><span class:list={["display", "number", tone]}>{value[0].toFixed(2)}</span><ScoreMark value={value} floor={exampleSuite.facts.floor} tone={tone} /></div>
+            </div>))}
+          <p class="quiet">Bars are 95% intervals on a scale from 0 to 1. The black tick is an arm that never moves: {exampleSuite.facts.floor}.</p>
+        </div>
+        <div class="episodes">
+          <Squares label={`${total} episodes`} groups={[[both, "full", "both solved"], [only_a, "a", "only A solved"], [only_b, "b", "only B solved"], [neither, "hollow", "neither solved"]]} />
+        </div>
+      </div>
+      <div class="verdict">
+        <p class="display">{clear ? "A clear difference." : "No clear difference."}</p>
+        <p>B is {gap < 0 ? "behind" : "ahead"} by {Math.abs(gap).toFixed(2)}, {clear ? "and" : "but"} the interval runs from {signed(gapLow)} to {signed(gapHigh)}{clear ? "." : " and includes zero."} <a href={href("examples/compare.html")}>Open the full comparison</a></p>
+      </div>
+    </div>
   </section>
 
-  <section class="wrap section" aria-labelledby="board">
-    <div class="sec-head"><div><h2 id="board">Leaderboard</h2><p>{suite.title}, {tierName} tier.</p></div>{rows.length > 0 && <a class="btn" href={href("leaderboard/")}>Full leaderboard</a>}</div>
-    {rows.length === 0 ? <EmptyBoard suite={suite.id} tier={tierName} /> : (
-      <div class="tbl-wrap" tabindex="0" role="region" aria-labelledby="board"><table class="board">
-        <caption>Top {Math.min(5, rows.length)} of {rows.length}. Intervals are 95%.</caption>
-        <thead><tr><th scope="col">#</th><th scope="col">Policy</th><th scope="col">Score</th><th scope="col">Success</th><th scope="col">Status</th></tr></thead>
-        <tbody>{rows.slice(0, 5).map((r) => <tr><td class="rank">{r.rank}</td><th scope="row">{r.name}<span class="org" style="padding:0">{r.organization}</span></th><td><Score value={r.score} /></td><td class="mono">{percent(r.success[0])}</td><td><Badge verified={!!r.verified} /></td></tr>)}</tbody>
-      </table></div>)}
+  <section class="wrap section far" aria-labelledby="ways">
+    <h2 class="big" id="ways">{capital(spoken(n))} ways to say “move that.”</h2>
+    <div class="pair" style="margin-top:48px">
+      <figure>
+        <Diagram task={feature} table={table!} labels title={describe(feature)} />
+        <figcaption><p class="instruction">{feature.instruction}</p><p class="quiet">Task {taskNumber(feature)}, seen from above. {facts.feature_text}</p></figcaption>
+      </figure>
+      <div>
+        <ul class="samples">{examples.map((t) => <li><span>{t.family}</span><a class="instruction" href={taskHref(suite, t)}>{t.instruction}</a></li>)}</ul>
+        <ul class="families" aria-label="Tasks by type">{tally(suite.tasks, (t) => t.family).map(([family, count]) => <li><strong>{count}</strong> {family.toLowerCase()}</li>)}</ul>
+        <a class="more" href={href(`benchmarks/${suite.id}/`)}>Browse all {n} tasks</a>
+      </div>
+    </div>
   </section>
 
-  <section class="wrap section" aria-labelledby="why">
-    <div class="sec-head"><h2 id="why">Built to be trusted, not just run.</h2></div>
-    <div class="cards">{why.map(([title, text]) => <div class="card"><h3>{title}</h3><p>{text}</p></div>)}</div>
+  <section class="wrap section far" aria-labelledby="same">
+    <div class="beside">
+      <h2 class="big" id="same">Same test, on every machine.</h2>
+      <p>Your policy runs sealed off from the simulator. Everything on the other side is pinned, so anyone can repeat your run.</p>
+    </div>
+    <div class="sealed">
+      <div class="box yours"><h3>Your policy</h3><p class="quiet">One Python class with an <code>act()</code> method. Any model.</p>
+        <dl class="facts">{[["Network", "none"], ["Root filesystem", "read-only"], ["Linux capabilities", "none"]].map(([k, v]) => <div><dt>{k}</dt><dd class="mono">{v}</dd></div>)}</dl></div>
+      <p class="socket"><span>one Unix socket</span></p>
+      <div class="box theirs"><h3>Pinned sandbox</h3><p class="quiet">{facts.simulator}.</p>
+        <dl class="facts">{pins.map(([k, v]) => <div><dt>{k}</dt><dd class="mono">{v}</dd></div>)}</dl></div>
+    </div>
+  </section>
+
+  <section class="last" aria-labelledby="open">
+    <img src={href("art/tables.svg")} alt="" width="1600" height="960" loading="lazy" decoding="async" />
+    <div class="wrap">
+      <div>
+        <h2 class="big" id="open">{rows.length ? `The score to beat is ${rows[0].score[0].toFixed(2)}.` : "First place is open."}</h2>
+        <p>{rows.length ? `${rows[0].name} leads ${suite.id}.` : `Nobody has submitted a full run of ${suite.id} yet.`} Yours takes {n * tier.num_episodes} episodes and one pull request.</p>
+      </div>
+      <div class="cta"><a class="btn primary" href={href("docs/start/install/")}>Get started</a><a class="btn" href={href(rows.length ? "leaderboard/" : "submit/")}>{rows.length ? "See the leaderboard" : "How to submit"}</a></div>
+    </div>
   </section>
 </Base>
-<script>
-  const slides = [...document.querySelectorAll<HTMLElement>("#tasks .slide")];
-  const label = document.getElementById("slide-label")!, text = document.getElementById("slide-text")!;
-  const pause = document.getElementById("pause") as HTMLButtonElement;
-  let index = 0, timer = 0;
-  const next = () => {
-    slides[index].classList.remove("on");
-    index = (index + 1) % slides.length;
-    slides[index].classList.add("on");
-    label.textContent = slides[index].dataset.label!;
-    text.textContent = slides[index].dataset.text!;
-  };
-  const set = (playing: boolean) => {
-    clearInterval(timer);
-    if (playing) timer = window.setInterval(next, 4500);
-    pause.textContent = playing ? "Pause" : "Play";
-  };
-  pause.hidden = false;
-  pause.addEventListener("click", () => set(pause.textContent === "Play"));
-  set(!matchMedia("(prefers-reduced-motion: reduce)").matches);
-</script>
+<style>
+  .hero { padding-block: 52px 48px; }
+  .hero h1 { font-size: clamp(44px, 7.2vw, 104px); line-height: 1.02; }
+  .under { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 24px 48px; margin-top: 26px; }
+  .under p { flex: 1 1 300px; max-width: 610px; font-size: 20px; line-height: 1.5; }
+
+  .told { margin: 0; background: var(--bg-2); }
+  .told .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr); gap: 32px 72px; align-items: center; padding-block: 56px 0; }
+  .told span { font-weight: 600; color: var(--text-1); }
+  .told .instruction { font-size: clamp(30px, 3.7vw, 48px); line-height: 1.12; margin: 12px 0 20px; }
+
+  .start { background: var(--accent); color: #141311; }
+  .start ol { list-style: none; margin-block: 0; padding-block: 30px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 22px 48px; }
+  .start li { min-width: 0; display: flex; flex-direction: column; gap: 8px; font-size: 16px; }
+  .start code { font-size: 15px; line-height: 1.5; color: inherit; }
+  .needs { padding-top: 18px; font-size: 16px; color: var(--text-3); }
+
+  .versus { margin-top: 48px; padding: 48px 52px 52px; }
+  .title { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; padding-bottom: 16px; border-bottom: 2px solid var(--text-1); }
+  .title h3 { font-size: 17px; }
+  .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr)); gap: 44px 72px; margin-top: 32px; }
+  .scores, .episodes { display: flex; flex-direction: column; gap: 30px; }
+  .episodes { gap: 20px; }
+  .name { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; font-size: 17px; color: var(--text-1); margin-bottom: 10px; }
+  .name .mono { color: var(--text-2); }
+  .line { display: flex; align-items: center; gap: 20px; }
+  .line .number { flex: none; width: 112px; font-size: 52px; line-height: 1; color: var(--tone); }
+  .line :global(.mark) { flex: 1; }
+  .verdict { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 40px; margin-top: 36px; padding-top: 26px; border-top: 1px solid var(--line); font-size: 17px; }
+  .verdict .display { font-size: 40px; line-height: 1.1; color: var(--text-1); }
+  .verdict p:last-child { flex: 1 1 300px; }
+
+  figure { margin: 0; }
+  figure figcaption .quiet { margin-top: 10px; }
+  .pair figcaption { margin-top: 22px; }
+  .samples { list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--line); }
+  .samples li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px; padding: 17px 0; border-top: 1px solid var(--line); }
+  .samples span { flex: 0 0 92px; font-size: 15px; color: var(--text-3); }
+  .samples .instruction { flex: 1 1 250px; font-size: 23px; line-height: 1.28; }
+  .families { list-style: none; margin: 24px 0 12px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 16px; }
+
+  .sealed { display: flex; flex-wrap: wrap; margin-top: 52px; }
+  .box { min-width: 0; border: 2px solid var(--bg-3); border-radius: 6px; padding: 32px 34px; background: var(--bg-3); }
+  .box h3 { font-size: 24px; }
+  .box .quiet { margin: 6px 0 22px; }
+  .box .facts { border-bottom: 0; font-size: 16px; }
+  .yours { flex: 1 1 300px; background: none; border: 2px dashed var(--text-3); }
+  .theirs { flex: 1 1 380px; }
+  .socket { flex: 0 0 150px; align-self: center; text-align: center; font-size: 15px; }
+  .socket::after { content: ""; display: block; height: 3px; margin-top: 8px; background: var(--accent); }
+
+  .last { position: relative; margin-top: var(--gap-l); margin-bottom: calc(-1 * var(--gap-l) + 48px); min-height: 600px; display: flex; align-items: end; overflow: hidden; background: var(--bg-2); }
+  .last img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+  .last::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(to bottom, rgb(20 19 17 / .1) 12%, rgb(20 19 17 / .97) 62%); }
+  .last .wrap { position: relative; z-index: 1; width: 100%; padding-bottom: 60px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 28px 48px; }
+  .last p { margin-top: 16px; max-width: 560px; color: var(--text-1); }
+
+  @media (max-width: 1000px) { .told .wrap { grid-template-columns: minmax(0, 1fr); padding-block: 36px 0; } }
+  @media (max-width: 760px) {
+    .hero { padding-block: 28px 36px; }
+    .under p { font-size: 18px; }
+    .versus { padding: 24px 20px 28px; margin-top: 32px; }
+    .line .number { width: 84px; font-size: 40px; }
+    .verdict .display { font-size: 32px; }
+    .box { padding: 24px 22px; flex-basis: 100%; }
+    .socket { flex-basis: 100%; display: flex; flex-direction: column; align-items: center; padding-block: 12px; }
+    .socket::after { width: 3px; height: 32px; }
+    .last { min-height: 600px; }
+    .last::before { background: linear-gradient(to bottom, rgb(20 19 17 / .1) 10%, rgb(20 19 17 / .97) 45%); }
+    .last .cta, .last .btn { width: 100%; justify-content: center; }
+  }
+</style>

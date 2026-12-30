@@ -1,7 +1,15 @@
 ---
 import Base from "../layouts/Base.astro";
-import { href } from "../lib/data";
+import Diagram from "../components/Diagram.astro";
+import { flagship, href } from "../lib/data";
 ---
 <Base title="Page not found | FTBench" description="This page does not exist." noindex>
-  <div class="wrap"><div class="page-head"><h1>Page not found</h1><p class="lede">There is nothing at this address.</p><p class="cta" style="margin-top:28px"><a class="btn primary" href={href()}>Home</a><a class="btn" href={href("docs/")}>Docs</a></p></div></div>
+  <div class="wrap pair" style="padding-top:64px;align-items:center">
+    <div>
+      <h1>Nothing on this table.</h1>
+      <p style="margin:20px 0 28px">This page does not exist. It may have moved, or the address has a typo.</p>
+      <div class="cta"><a class="btn primary" href={href()}>Go home</a><a class="btn" href={href("docs/")}>Read the docs</a></div>
+    </div>
+    <Diagram table={flagship.table!} title="An empty table with the robot waiting in front of it" />
+  </div>
 </Base>

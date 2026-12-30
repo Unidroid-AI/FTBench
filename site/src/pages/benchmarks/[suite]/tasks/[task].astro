@@ -1,0 +1,45 @@
+---
+import Base from "../../../../layouts/Base.astro";
+import Diagram from "../../../../components/Diagram.astro";
+import Facts from "../../../../components/Facts.astro";
+import Legend from "../../../../components/Legend.astro";
+import { describe } from "../../../../lib/diagram";
+import { anyOne, data, goalWord, href, objectNames, taskHref, taskNumber, type Suite, type Task } from "../../../../lib/data";
+export const getStaticPaths = () => data.suites.flatMap((suite) => suite.tasks.map((task, i) => ({
+  params: { suite: suite.id, task: String(taskNumber(task)) },
+  props: { suite, task, before: suite.tasks[i - 1], after: suite.tasks[i + 1] },
+})));
+interface Props { suite: Suite; task: Task; before?: Task; after?: Task }
+const { suite, task, before, after } = Astro.props;
+const number = taskNumber(task);
+const HORIZON: Record<string, string> = { single: "one thing to do", multi: "two things to do", many: "three or more things, or an order to keep" };
+const rows: [string, string][] = [
+  [anyOne(task) ? "Move any one of" : "Move", objectNames(task, "object")],
+  [goalWord(task), objectNames(task, "goal")],
+  ["Leave alone", objectNames(task, "other")],
+  ["Type", task.family],
+  ["Horizon", HORIZON[task.tags.horizon] ?? task.tags.horizon],
+  ["Scene", suite.facts.scenes[task.tags.scene]],
+];
+---
+<Base title={`Task ${number}: ${task.instruction.replace(/\.$/, "")} | ${suite.title}`} card={suite.id} description={`Task ${number} of ${suite.title}: "${task.instruction}" What to move, where to, and the start layout seen from above.`}>
+  <div class="wrap top">
+    <a class="more" href={href(`benchmarks/${suite.id}/#tasks`)}>All tasks</a>
+    <h1>{task.instruction}</h1>
+    <div class="view">
+      <div><Diagram task={task} table={suite.table!} labels title={describe(task)} /><Legend /></div>
+      <div><Facts rows={rows} />
+        <p class="quiet">Task {number}, seen from above at the start. The robot stands at the bottom edge. Positions and sizes come from the benchmark; this is a diagram, not a camera image.</p></div>
+    </div>
+    <nav aria-label="Other tasks">{before ? <a class="more" rel="prev" href={taskHref(suite, before)}>Previous task</a> : <span></span>}{after && <a class="more" rel="next" href={taskHref(suite, after)}>Next task</a>}</nav>
+  </div>
+</Base>
+<style>
+  .top { padding-top: 32px; }
+  h1 { max-width: 1000px; margin-top: 12px; font-size: clamp(34px, 5vw, 60px); line-height: 1.08; }
+  .view { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr)); gap: 32px 64px; margin-top: 48px; align-items: start; }
+  .view :global(.legend) { margin-top: 18px; }
+  .view .quiet { margin-top: 22px; }
+  nav { display: flex; justify-content: space-between; margin-top: 48px; padding-top: 12px; border-top: 1px solid var(--line); }
+  @media (max-width: 760px) { .top { padding-top: 16px; } .view { margin-top: 28px; } }
+</style>

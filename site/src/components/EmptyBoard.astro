@@ -1,10 +1,23 @@
 ---
-import { href } from "../lib/data";
-interface Props { suite: string; tier: string }
+/** A board without entries: the score to beat is what an arm that never moves gets. */
+import ScoreMark from "./ScoreMark.astro";
+import { type Suite, href } from "../lib/data";
+interface Props { suite: Suite; tier: string }
 const { suite, tier } = Astro.props;
+const { floor } = suite.facts;
 ---
-<div class="empty">
-  <h3>No results yet</h3>
-  <p>No run has been submitted for this suite. The board only shows runs of the full, pinned <code class="mono">{suite}:{tier}</code> tier.</p>
-  <a class="btn" href={href("submit/")}>Submit a result</a>
+<h2 class="which">{suite.title}, {tier} tier</h2>
+<div class="paper">
+  <div class="beside"><h3 class="display">The score to beat is {floor}.</h3><p>That is what an arm that never moves gets on the {tier} suite.</p></div>
+  <div class="scale"><ScoreMark value={[floor, floor, floor]} tone="ink" /><div><span>0</span><span>Your policy goes somewhere on this line</span><span>1</span></div></div>
+  <div class="next"><p>Nobody has submitted a full run of {suite.title} yet.</p><a class="btn primary" href={href("submit/")}>Submit the first result</a></div>
 </div>
+<style>
+  .which { font: 700 21px/1.3 var(--ui); letter-spacing: 0; margin-bottom: 22px; }
+  .beside { gap: 12px 48px; }
+  .beside h3 { font: 600 clamp(34px, 4.8vw, 56px)/1.05 var(--display); }
+  .beside p { flex: 0 1 360px; font-size: 17px; }
+  .scale { margin-top: 44px; font-size: 16px; }
+  .scale div { display: flex; justify-content: space-between; gap: 12px; margin-top: 6px; }
+  .next { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; margin-top: 44px; padding-top: 26px; border-top: 2px solid var(--text-1); color: var(--text-1); }
+</style>

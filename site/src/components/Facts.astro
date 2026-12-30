@@ -1,0 +1,5 @@
+---
+/** Names and values, one line each. */
+interface Props { rows: [string, string][] }
+---
+<dl class="facts">{Astro.props.rows.filter(([, value]) => value).map(([name, value]) => <div><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
